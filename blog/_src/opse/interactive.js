@@ -57,7 +57,7 @@
           seg.classList.toggle('off', !on);
         });
         var cum = $('.gainval', tr).getAttribute('data-cum').split(',');
-        $('.gainval', tr).textContent = n === 0 ? '–' : signed(+cum[n]);
+        $('.gainval', tr).textContent = signed(+cum[n]);
       });
     }
     var p = player($('.play', root), 4, setRound, 1100);
@@ -67,112 +67,16 @@
     setRound(3);
   })();
 
-  /* ---------- one round, step by step ---------- */
   (function () {
-    var root = $('#stepper');
-    if (!root) return;
-    var stage = $('.stage', root);
-    var N = 240, COLS = 24, ROWS = 10, KEEP = 40, SEL = 8;
-    var seed = 7;
-    var rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-
-    // which dots survive the filters, and their (illustrative) divergence rank
-    var idx = []; for (var i = 0; i < N; i++) idx.push(i);
-    for (i = N - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-    var rank = {}; idx.slice(0, KEEP).forEach(function (d, r) { rank[d] = r; });
-    // illustrative reward pattern for the first 64 dots (one GRPO step)
-    var reward = []; for (i = 0; i < 64; i++) reward.push(rnd() < 0.42 ? 0.35 + 0.65 * rnd() : 0);
-
-    var dots = [];
-    for (i = 0; i < N; i++) {
-      var d = el('i', 'sdot');
-      d.style.transitionDelay = ((i % COLS) * 9) + 'ms';
-      stage.appendChild(d); dots.push(d);
-    }
-    var steps = [
-      { name: 'Train synthesizer', title: 'Train the synthesizer with a label-free reward',
-        body: 'Each GRPO step samples 8 groups of 8 problem–hint pairs. The frozen model answers each problem 10 times without the hint and 10 times with it. A pair that fails a gate earns zero. The others earn the divergence their hint induces. This runs for 30 steps.',
-        count: 'One GRPO step: 64 pairs \u00B7 filled = earns reward \u00B7 hollow = fails a gate, earns zero' },
-      { name: 'Sample', title: 'Sample from the trained synthesizer',
-        body: 'The trained synthesizer always receives the same instruction, so all variety comes from sampling. We draw about 48,000 generations.',
-        count: '≈ 48,000 generations · each dot stands for about 200' },
-      { name: 'Filter', title: 'De-duplicate and filter into a bank',
-        body: 'Malformed outputs and semantic or lexical near-duplicates are removed. The consensus gates are not applied here: they shaped what the synthesizer learned to write, and that is their only role.',
-        count: '≈ 8,000 problem–hint pairs in the bank' },
-      { name: 'Select', title: 'Rank by early divergence and keep the lowest 20%',
-        body: 'For each pair, the frozen model scores the first 512 tokens of 4 student responses with and without the hint. We keep the pairs where the hinted teacher stays closest to the student.',
-        count: '≈ 1,600 pairs selected for distillation' },
-      { name: 'Distill', title: 'Distill on the selected problems',
-        body: 'The student samples 8 responses per problem from the problem alone. The frozen teacher reads the hint and supplies a next-token target at every position of those responses. This runs for 200 optimizer steps.',
-        count: '200 OPSD steps · 8 student rollouts per problem' },
-      { name: 'Next round', title: 'The distilled student starts the next round',
-        body: 'The checkpoint with the best AMC23 accuracy becomes the new frozen model. It initializes the next synthesizer and computes the next round’s rewards, selection scores, and distillation targets.',
-        count: 'Round 2 begins from the new θ₀' }
-    ];
-    // [chip, label] for the left and right model nodes at each step
-    var nodes = [
-      [['G\u03C6', 'synthesizer, in training'], null],
-      [['G\u03C6', 'trained synthesizer'], null],
-      [['G\u03C6', 'trained synthesizer'], null],
-      [['\u03B8\u2080', 'frozen model scores each pair'], null],
-      [['\u03B8\u2080 + c', 'teacher: frozen, reads the hint'], ['\u03B8', 'student: problem only']],
-      [null, ['\u03B8\u2080', 'new frozen model']]
-    ];
-    var left = $('.n-left', stage), right = $('.n-right', stage);
-    var ctl = $('.steps', root);
-    var playBtn = $('.play', root);
-    var buttons = steps.map(function (s, k) {
-      var b = el('button', null, (k + 1) + '  ' + s.name);
-      b.type = 'button';
-      b.addEventListener('click', function () { p.stop(); go(k); });
-      ctl.insertBefore(b, playBtn);
-      return b;
+    var link = $('.zoom-link');
+    var dialog = $('#overview-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    link.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      dialog.showModal();
+      $('.zoom-scroll', dialog).scrollTo(0, 0);
     });
-    var gx = function (c) { return 22 + c * (56 / (COLS - 1)); };
-    var gy = function (r) { return 12 + r * (76 / (ROWS - 1)); };
-
-    function place(dot, x, y, o, cls) {
-      dot.style.left = x + '%'; dot.style.top = y + '%'; dot.style.opacity = o;
-      dot.className = 'sdot' + (cls ? ' ' + cls : '');
-    }
-    function go(k) {
-      stage.setAttribute('data-step', k);
-      buttons.forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === k)); });
-      $('.step-title', root).textContent = steps[k].title;
-      $('.step-body', root).textContent = steps[k].body;
-      $('.step-count', root).textContent = steps[k].count;
-      var nl = nodes[k][0], nr = nodes[k][1];
-      left.style.opacity = nl ? 1 : 0; right.style.opacity = nr ? 1 : 0;
-      if (nl) { $('b', left).textContent = nl[0]; $('span', left).textContent = nl[1]; }
-      if (nr) { $('b', right).textContent = nr[0]; $('span', right).textContent = nr[1]; }
-      left.classList.toggle('on', k === 4);
-      right.classList.toggle('on', k >= 4);
-      right.classList.toggle('moved', k === 5);
-      dots.forEach(function (dot, n) {
-        var c = n % COLS, r = Math.floor(n / COLS), kept = rank[n] != null, sel = kept && rank[n] < SEL;
-        if (k === 0) {
-          if (n < 64) {
-            var g = Math.floor(n / 8), m = n % 8;
-            place(dot, 26 + g * (48 / 7), 12 + m * (76 / 7), reward[n] ? reward[n] : 1, reward[n] ? 'rw' : 'zero');
-          } else place(dot, 10, 50, 0);
-        } else if (k === 1) {
-          place(dot, gx(c), gy(r), 1);
-        } else if (k === 2) {
-          place(dot, gx(c), gy(r), kept ? 1 : 0.12);
-        } else if (k === 3) {
-          if (kept) place(dot, 22 + rank[n] * (56 / (KEEP - 1)), rank[n] % 2 ? 57 : 43, 1, sel ? 'sel' : '');
-          else place(dot, gx(c), gy(r), 0);
-        } else if (k === 4) {
-          if (sel) place(dot, 44 + (rank[n] % 4) * 4, rank[n] < 4 ? 36 : 64, 1, 'sel');
-          else if (kept) place(dot, 22 + rank[n] * (56 / (KEEP - 1)), rank[n] % 2 ? 57 : 43, 0);
-          else place(dot, gx(c), gy(r), 0);
-        } else {
-          if (sel) place(dot, 44 + (rank[n] % 4) * 4, rank[n] < 4 ? 36 : 64, 0, 'sel'); else place(dot, gx(c), gy(r), 0);
-        }
-      });
-    }
-    var p = player(playBtn, steps.length, go, 2400);
-    go(0);
   })();
 
   /* ---------- token-level divergence (schematic) ---------- */
