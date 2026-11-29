@@ -164,23 +164,6 @@ pre .ph { color: var(--accent); font-weight: 500; }
 .axis { position: relative; height: 16px; display: block; }
 .axis > span { position: absolute; top: 2px; transform: translateX(-50%); font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted); white-space: nowrap; }
 
-/* chart A: gains */
-.gains { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
-.g-model { font-family: var(--font-display); font-weight: 600; font-size: 0.84rem; }
-.g-base { font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); }
-.g-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 2.9em; align-items: center; column-gap: 14px; padding: 0; }
-.g-name { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.1; }
-.g-tag { font-size: 0.68rem; font-weight: 400; color: var(--muted); margin-left: 8px; }
-.g-row.is-opse .g-name { font-weight: 600; }
-.g-val { font-family: var(--font-mono); font-size: 0.74rem; text-align: right; font-variant-numeric: tabular-nums; }
-.g-row.is-opse .g-val { font-weight: 500; }
-.g-row .track::before { content: ""; position: absolute; left: var(--zero); top: -3px; bottom: -3px; width: 1px; background: var(--rule-strong); }
-.bar { position: absolute; top: 4px; height: 14px; background: var(--bar-muted); }
-.bar.pos { border-radius: 0 4px 4px 0; }
-.bar.neg { border-radius: 4px 0 0 4px; }
-.bar.is-opse { background: var(--accent); }
-.g-axis { padding-top: 4px; }
 
 /* tables */
 .scroll { overflow-x: auto; }
@@ -340,8 +323,6 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
   .mobile-contents a { display: inline-block; padding: 4px 0; }
 }
 @media (max-width: 640px) {
-  .g-row { grid-template-columns: 84px minmax(0, 1fr) 2.9em; column-gap: 8px; padding: 2px 0; }
-  .g-tag { display: block; margin-left: 0; font-size: 0.62rem; }
 }
 @media (max-width: 640px) {
   body { font-size: 17px; }
@@ -534,125 +515,8 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <figure>
   <div class="panel">
     <p class="fig-title">One round of OPSE gains 1.5 to 3.3 points; no baseline gains more than 0.7</p>
-    <p class="fig-sub">Change in four-benchmark average accuracy relative to the starting checkpoint, in percentage points</p>
-    <div class="gains" role="img" aria-label="Change in four-benchmark average accuracy relative to the base model, in percentage points, for five methods on three models. OPSE gains 3.3, 1.5 and 2.2 points; no baseline gains more than 0.7."><div class="g-panel">
-      <div class="g-head"><span class="g-model">Qwen3-4B</span><span class="g-base">base 55.7%</span></div>
-      <div class="g-row" title="OPSD on Qwen3-4B: 55.6% (−0.1 pp vs. base 55.7%)">
-        <span class="g-name">OPSD<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:54.44%;width:1.11%"></span>
-        </span>
-        <span class="g-val">−0.1</span>
-      </div>
-<div class="g-row" title="GRPO on Qwen3-4B: 55.2% (−0.5 pp vs. base 55.7%)">
-        <span class="g-name">GRPO<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:50.00%;width:5.56%"></span>
-        </span>
-        <span class="g-val">−0.5</span>
-      </div>
-<div class="g-row" title="R-Zero on Qwen3-4B: 55.3% (−0.4 pp vs. base 55.7%)">
-        <span class="g-name">R-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:51.11%;width:4.44%"></span>
-        </span>
-        <span class="g-val">−0.4</span>
-      </div>
-<div class="g-row" title="G-Zero on Qwen3-4B: 56.0% (+0.3 pp vs. base 55.7%)">
-        <span class="g-name">G-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  pos" style="left:55.56%;width:3.33%"></span>
-        </span>
-        <span class="g-val">+0.3</span>
-      </div>
-<div class="g-row is-opse" title="OPSE on Qwen3-4B: 59.0% (+3.3 pp vs. base 55.7%)">
-        <span class="g-name">OPSE<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar is-opse pos" style="left:55.56%;width:36.67%"></span>
-        </span>
-        <span class="g-val">+3.3</span>
-      </div>
-      <div class="g-row g-axis" aria-hidden="true"><span></span><span class="axis"><span style="left:11.11%">−4</span><span style="left:33.33%">−2</span><span style="left:55.56%">0</span><span style="left:77.78%">+2</span><span style="left:100.00%">+4</span></span><span></span></div>
-    </div>
-<div class="g-panel">
-      <div class="g-head"><span class="g-model">OLMo-3-7B</span><span class="g-base">base 48.6%</span></div>
-      <div class="g-row" title="OPSD on OLMo-3-7B: 48.5% (−0.1 pp vs. base 48.6%)">
-        <span class="g-name">OPSD<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:54.44%;width:1.11%"></span>
-        </span>
-        <span class="g-val">−0.1</span>
-      </div>
-<div class="g-row" title="GRPO on OLMo-3-7B: 48.9% (+0.3 pp vs. base 48.6%)">
-        <span class="g-name">GRPO<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  pos" style="left:55.56%;width:3.33%"></span>
-        </span>
-        <span class="g-val">+0.3</span>
-      </div>
-<div class="g-row" title="R-Zero on OLMo-3-7B: 47.9% (−0.7 pp vs. base 48.6%)">
-        <span class="g-name">R-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:47.78%;width:7.78%"></span>
-        </span>
-        <span class="g-val">−0.7</span>
-      </div>
-<div class="g-row" title="G-Zero on OLMo-3-7B: 49.3% (+0.7 pp vs. base 48.6%)">
-        <span class="g-name">G-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  pos" style="left:55.56%;width:7.78%"></span>
-        </span>
-        <span class="g-val">+0.7</span>
-      </div>
-<div class="g-row is-opse" title="OPSE on OLMo-3-7B: 50.1% (+1.5 pp vs. base 48.6%)">
-        <span class="g-name">OPSE<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar is-opse pos" style="left:55.56%;width:16.67%"></span>
-        </span>
-        <span class="g-val">+1.5</span>
-      </div>
-      <div class="g-row g-axis" aria-hidden="true"><span></span><span class="axis"><span style="left:11.11%">−4</span><span style="left:33.33%">−2</span><span style="left:55.56%">0</span><span style="left:77.78%">+2</span><span style="left:100.00%">+4</span></span><span></span></div>
-    </div>
-<div class="g-panel">
-      <div class="g-head"><span class="g-model">Ministral-3-8B</span><span class="g-base">base 38.7%</span></div>
-      <div class="g-row" title="OPSD on Ministral-3-8B: 34.2% (−4.5 pp vs. base 38.7%)">
-        <span class="g-name">OPSD<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:5.56%;width:50.00%"></span>
-        </span>
-        <span class="g-val">−4.5</span>
-      </div>
-<div class="g-row" title="GRPO on Ministral-3-8B: 38.7% (0.0 pp vs. base 38.7%)">
-        <span class="g-name">GRPO<span class="g-tag">curated data</span></span>
-        <span class="track" style="--zero:55.56%">
-          
-        </span>
-        <span class="g-val">0.0</span>
-      </div>
-<div class="g-row" title="R-Zero on Ministral-3-8B: 37.6% (−1.1 pp vs. base 38.7%)">
-        <span class="g-name">R-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  neg" style="left:43.33%;width:12.22%"></span>
-        </span>
-        <span class="g-val">−1.1</span>
-      </div>
-<div class="g-row" title="G-Zero on Ministral-3-8B: 39.3% (+0.6 pp vs. base 38.7%)">
-        <span class="g-name">G-Zero<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar  pos" style="left:55.56%;width:6.67%"></span>
-        </span>
-        <span class="g-val">+0.6</span>
-      </div>
-<div class="g-row is-opse" title="OPSE on Ministral-3-8B: 40.9% (+2.2 pp vs. base 38.7%)">
-        <span class="g-name">OPSE<span class="g-tag">zero-data</span></span>
-        <span class="track" style="--zero:55.56%">
-          <span class="bar is-opse pos" style="left:55.56%;width:24.44%"></span>
-        </span>
-        <span class="g-val">+2.2</span>
-      </div>
-      <div class="g-row g-axis" aria-hidden="true"><span></span><span class="axis"><span style="left:11.11%">−4</span><span style="left:33.33%">−2</span><span style="left:55.56%">0</span><span style="left:77.78%">+2</span><span style="left:100.00%">+4</span></span><span></span></div>
-    </div></div>
-    <details class="result-detail">
+    <p class="fig-sub">Mean average@16 accuracy (%) by model and method. Avg. is the mean over the four benchmarks.</p>
+    <details class="result-detail" open>
       <summary>Full benchmark scores</summary>
       <div class="scroll"><table class="results">
     <thead><tr><th>Model</th><th>Method</th><th>Zero-data</th><th class="num">AMC23</th><th class="num">AIME24</th><th class="num">AIME25</th><th class="num">HMMT25</th><th class="num">Avg.</th></tr></thead>

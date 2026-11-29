@@ -70,37 +70,6 @@ const designGroups = [
   ]},
 ];
 
-/* ---------- chart A: gain over base, by method and model ---------- */
-function chartGains() {
-  const lo = -5, hi = 4, span = hi - lo;
-  const pos = (v) => ((v - lo) / span) * 100;
-  const ticks = [-4, -2, 0, 2, 4];
-  const panels = table1.map((g) => {
-    const base = g.rows[0][6];
-    const rows = g.rows.slice(1).map((r) => {
-      const d = Math.round((r[6] - base) * 10) / 10;
-      const left = Math.min(pos(0), pos(d));
-      const width = Math.abs(pos(d) - pos(0));
-      const isO = r[0] === 'OPSE';
-      const cls = `bar ${isO ? 'is-opse' : ''} ${d < 0 ? 'neg' : 'pos'}`;
-      return `<div class="g-row${isO ? ' is-opse' : ''}" title="${r[0]} on ${g.short}: ${f1(r[6])}% (${signed(d)} pp vs. base ${f1(base)}%)">
-        <span class="g-name">${r[0]}<span class="g-tag">${r[1] ? 'zero-data' : 'curated data'}</span></span>
-        <span class="track" style="--zero:${pos(0).toFixed(2)}%">
-          ${width > 0 ? `<span class="${cls}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>` : ''}
-        </span>
-        <span class="g-val">${signed(d)}</span>
-      </div>`;
-    }).join('\n');
-    const axis = ticks.map((t) => `<span style="left:${pos(t).toFixed(2)}%">${t > 0 ? '+' + t : t === 0 ? '0' : '−' + Math.abs(t)}</span>`).join('');
-    return `<div class="g-panel">
-      <div class="g-head"><span class="g-model">${g.short}</span><span class="g-base">base ${f1(base)}%</span></div>
-      ${rows}
-      <div class="g-row g-axis" aria-hidden="true"><span></span><span class="axis">${axis}</span><span></span></div>
-    </div>`;
-  }).join('\n');
-  return `<div class="gains" role="img" aria-label="Change in four-benchmark average accuracy relative to the base model, in percentage points, for five methods on three models. OPSE gains 3.3, 1.5 and 2.2 points; no baseline gains more than 0.7.">${panels}</div>`;
-}
-
 /* ---------- table 1 ---------- */
 function fullTable() {
   const body = table1.map((g) => g.rows.map((r, i) => {
@@ -184,7 +153,6 @@ const contents = '<ol>' + headings.map(([, id, title]) =>
   `<li><a href="#${id}">${title}</a></li>`).join('') + '</ol>';
 const body = template
   .replaceAll('{{contents}}', contents)
-  .replace(/\{\{chartGains\}\}/, chartGains())
   .replace(/\{\{fullTable\}\}/, fullTable())
   .replace(/\{\{roundsTable\}\}/, roundsTable())
   .replace(/\{\{chartDesign\}\}/, chartDesign())
