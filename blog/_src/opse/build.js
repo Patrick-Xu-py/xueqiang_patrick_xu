@@ -178,7 +178,12 @@ function chartDesign() {
 /* ---------- page ---------- */
 const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
 const js = fs.readFileSync(path.join(__dirname, 'interactive.js'), 'utf8');
-const body = fs.readFileSync(path.join(__dirname, 'body.html'), 'utf8')
+const template = fs.readFileSync(path.join(__dirname, 'body.html'), 'utf8');
+const headings = Array.from(template.matchAll(/^<h2 id="([\w-]+)">([^<]+)<\/h2>/gm));
+const contents = '<ol>' + headings.map(([, id, title]) =>
+  `<li><a href="#${id}">${title}</a></li>`).join('') + '</ol>';
+const body = template
+  .replaceAll('{{contents}}', contents)
   .replace(/\{\{chartGains\}\}/, chartGains())
   .replace(/\{\{fullTable\}\}/, fullTable())
   .replace(/\{\{roundsTable\}\}/, roundsTable())

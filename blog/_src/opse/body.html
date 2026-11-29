@@ -1,16 +1,7 @@
 <div class="page">
 <nav class="rail" aria-label="Contents">
   <p>Contents</p>
-  <ol>
-    <li><a href="#problem">Where the teacher's advantage comes from</a></li>
-    <li><a href="#observation">Writing and solving are not symmetric</a></li>
-    <li><a href="#method">One round of OPSE</a></li>
-    <li><a href="#results">Results</a></li>
-    <li><a href="#analysis">Which design choices matter</a></li>
-    <li><a href="#voting">Is this majority voting?</a></li>
-    <li><a href="#contamination">Contamination check</a></li>
-    <li><a href="#cite">Code and citation</a></li>
-  </ol>
+  {{contents}}
 </nav>
 
 <article>
@@ -22,6 +13,11 @@
   <p class="affil"><sup>1</sup>University of Illinois Urbana-Champaign · <sup>2</sup>HKUST · <sup>3</sup>Washington University in St. Louis · <sup>4</sup>Pennsylvania State University · <sup>*</sup>equal contribution</p>
   <p class="links"><a href="https://github.com/GasolSun36/OPSE">Code on GitHub</a><a href="#cite">Cite this work</a></p>
 </header>
+
+<details class="mobile-contents">
+  <summary>Contents</summary>
+  <nav aria-label="Article sections">{{contents}}</nav>
+</details>
 
 <section class="brief" aria-labelledby="brief-h">
   <h2 id="brief-h">In brief</h2>
@@ -67,27 +63,14 @@
 <p>Each round starts from a checkpoint \(\theta_0\) and has four stages: train a synthesizer to write problem–hint pairs, sample a bank of pairs from it, select a subset, and distill. The distilled student starts the next round.</p>
 
 <figure class="wide">
-  <div class="panel" id="stepper">
-    <p class="fig-title">Step through one round</p>
-    <p class="fig-sub">Schematic. Dot counts are scaled down, and which dots are rewarded, kept, or selected is illustrative.</p>
-    <div class="ctl steps" role="group" aria-label="Stage of the round"><button type="button" class="play">&#9654; Play</button></div>
-    <div class="step-text" aria-live="polite">
-      <p class="step-title"></p>
-      <p class="step-body"></p>
-    </div>
-    <div class="stage" data-step="0" aria-hidden="true">
-      <div class="snode n-left"><b></b><span></span></div>
-      <div class="snode n-right"><b></b><span></span></div>
-      <span class="sline"></span>
-      <span class="sbracket"></span>
-      <span class="slabel kept">kept: lowest 20%</span>
-      <span class="slabel lo">lower early divergence</span>
-      <span class="slabel hi">higher</span>
-    </div>
-    <p class="step-count"></p>
-  </div>
-  <figcaption><b>One round, stage by stage.</b> The numbers in each caption are the ones used in the paper's main experiments.</figcaption>
+  <a class="plate zoom-link" href="fig/overview.png" aria-label="Enlarge method overview"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."><span>Enlarge figure ↗</span></a>
+  <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
 </figure>
+
+<dialog id="overview-dialog" aria-labelledby="overview-title">
+  <header><strong id="overview-title">Method overview</strong><form method="dialog"><button autofocus>Close</button></form></header>
+  <div class="zoom-scroll" tabindex="0" aria-label="Full-size diagram, scroll to explore"><img src="fig/overview.png" width="1900" height="1135" alt="Full-size OPSE method overview"></div>
+</dialog>
 
 <h3>Measuring what a hint changes</h3>
 <p>Both the reward and the selection rule rest on one quantity: how strongly the hint shifts the frozen model's next-token predictions along a student response. For a response \(y\) to problem \(x\) with hint \(c\), we compare the two predictions at each position \(t\),</p>
@@ -140,11 +123,6 @@ $$
 <p>where \(D(x,c)\) is the mean hint-induced divergence over full unhinted responses. Each factor rules out a specific failure. Optimizing divergence alone would reward a misleading hint that produces a large shift by steering the model to a different answer, so the first gate requires the hinted majority answer to match the unhinted one. The second gate requires the hint to raise the consensus rate, with at least two unhinted samples agreeing, which excludes problems where the student has no consensus at all. Among the pairs that pass, a larger divergence earns more reward, so trivial problems and hints that leave the predictions unchanged earn almost nothing.</p>
 <p>The full reward adds a rule-based validity check (one problem, one hint, no stated answer), a completion gate that discards problems the model cannot finish within its token budget, and two embedding-based diversity factors that keep GRPO from collapsing onto a few high-reward problems.</p>
 
-<figure class="wide">
-  <div class="plate"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."></div>
-  <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
-</figure>
-
 <h3>Stages 2 and 3: fill a bank, then keep the low-divergence pairs</h3>
 <p>After 30 GRPO steps we sample about 48,000 generations from the synthesizer, then de-duplicate and filter them into a bank of about 8,000 problem–hint pairs. For distillation we keep the 20% of pairs (about 1,600) with the <em>lowest</em> mean divergence over the first 512 tokens of student responses.</p>
 <p>The two stages favor opposite ends of the same quantity, and this is deliberate. Rewarding large divergence pushes the synthesizer toward hints that change the model's predictions substantially. A large divergence does not guarantee useful supervision, though, because the hint itself may be flawed. It can shift the teacher by introducing assumptions that are absent from the problem, without helping the student derive the answer from the problem alone. Selection therefore keeps, among the synthesizer's outputs, the pairs on which the hinted teacher stays closest to the student along the student's own early reasoning. Scoring only a 512-token prefix keeps selection cheap: generation and scoring both stop there.</p>
@@ -152,15 +130,6 @@ $$
 
 <h3>Stage 4: on-policy self-distillation</h3>
 <p>The student starts at \(\theta_0\) and trains on the selected problems with standard OPSD for 200 optimizer steps. For each problem it samples 8 responses from the problem alone. The frozen teacher scores the same tokens with the hint in its context, and the student minimizes a clipped forward KL to the teacher at every token. The synthetic problems have no reference answers, so the objective has no reward term. The supervision is dense: a target distribution at every token instead of one pseudo-label per problem, computed on the student's own samples.</p>
-<p>The teacher prompt presents the hint as a reference solution and ends with the same instruction the student receives:</p>
-<pre>Problem: <span class="ph">x</span>
-Here is a reference solution to this problem:
-=== Reference Solution Begin ===
-<span class="ph">c</span>
-=== Reference Solution End ===
-After reading the reference solution above, make sure you understand the reasoning
-behind each step.
-Please reason step by step, and put your final answer within \boxed{}.</pre>
 <p>No stage uses human-written problems, reference answers, or a stronger model. Final answers are only compared with one another, never with a label. The one auxiliary model is a text-embedding model used for de-duplication and diversity, and it never judges correctness.</p>
 
 <h2 id="results">Results</h2>
@@ -171,7 +140,10 @@ Please reason step by step, and put your final answer within \boxed{}.</pre>
     <p class="fig-title">One round of OPSE gains 1.5 to 3.3 points; no baseline gains more than 0.7</p>
     <p class="fig-sub">Change in four-benchmark average accuracy relative to the starting checkpoint, in percentage points</p>
     {{chartGains}}
-    {{fullTable}}
+    <details class="result-detail">
+      <summary>Full benchmark scores</summary>
+      {{fullTable}}
+    </details>
   </div>
   <figcaption><b>Main results after one round.</b> Mean average@16 accuracy (%) over three seeds; bold marks the best score per model and benchmark. Avg. includes AMC23, which is also used for checkpoint selection.</figcaption>
 </figure>
@@ -207,11 +179,6 @@ Please reason step by step, and put your final answer within \boxed{}.</pre>
 <p><b>Selection.</b> All four rules keep 20% of the bank. Keeping the highest-divergence pairs (57.9%) is 1.7 points worse than keeping the lowest (59.6%), and random selection gives 56.7%. Scoring only the first 512 tokens gives 59.0%, which is 2.3 above random and 0.6 below full-response scoring. We use the prefix rule for its lower cost.</p>
 <p><b>Teacher context.</b> We replaced the hint with the majority answer of 10 student samples, or with a full sampled derivation that reaches that answer. The answer alone peaks at 58.2%. With the full derivation, accuracy falls to 53.5% by step 200, below the base model on every benchmark. Our hypothesis is that a strategy hint is the most learnable of the three because the teacher can apply it to the student's own partial solution. A final answer says where the reasoning should end and gives little guidance on how to get there. A full derivation commits to one route, and if the student takes another, the teacher may favor a step whose prerequisites the student lacks.</p>
 
-<h3>Three further checks</h3>
-<p><b>Other distillation updates.</b> OPSE produces and selects the pairs before distillation, so the update rule can be swapped. Replacing vanilla OPSD with the entropy-aware EAD update of <a href="https://arxiv.org/abs/2610.05048">E²-OPSD</a> raises the Qwen3-4B average from 59.0% to 60.7%, with AIME25 moving from 51.2% to 56.0%. Combining OPSD with EOPD gives 56.2%, so the benefit depends on the choice of update.</p>
-<p><b>Sampling budgets.</b> Against OPSD trained on DeepMath, OPSE has higher four-benchmark pass@1, while pass@128 differs by less than one point. The clearest average gain from self-generated problems and hints is that the student needs fewer attempts to find a correct solution. At large budgets, which setup is better depends on the benchmark.</p>
-<p><b>Compute.</b> Counting synthesizer training, generation, and filtering, OPSE reaches 57.84% four-benchmark accuracy at 11.87 × 10<sup>18</sup> estimated FLOPs. R-Zero, matched on solver-training compute, reaches 54.78% at 14.75 × 10<sup>18</sup>. That is a 3.06-point gain with about 20% fewer total FLOPs.</p>
-
 <h2 id="voting">Is this majority voting?</h2>
 <p>Because the reward uses consensus, a fair question is whether OPSE simply trains the model toward its majority answer. It does not. Consensus appears only inside the synthesizer's reward, as a training signal for the hint writer. The student is trained on token-level targets from the hinted teacher along its own rollouts, and it never receives the consensus answer as a label.</p>
 <p>The paper makes the difference precise. Let \(P\) and \(Q\) be the unhinted and hinted distributions over complete responses \(Y\), and suppose an update can only reweight responses by their final answer \(a\), giving \(P_w\). The best such update leaves a residual</p>
@@ -219,10 +186,6 @@ $$
 \min_{w>0}\, \mathrm{KL}(Q \,\|\, P_w) \;=\; \sum_a Q_A(a)\, \mathrm{KL}\big(Q(Y \mid a) \,\big\|\, P(Y \mid a)\big),
 $$
 <p>which is positive whenever the hint changes the relative probabilities of two solutions that reach the same answer. A hint that strengthens the existing consensus can therefore still supply supervision that no reweighting of final answers reproduces. The teacher-context ablation agrees with this: giving the teacher the majority answer alone peaks 0.8 points below giving it the hint.</p>
-
-<h2 id="contamination">Contamination check</h2>
-<p>The synthesizer is initialized from the model under evaluation, so it could reproduce evaluation questions the model saw during pretraining. We compared the roughly 1,600 selected problem–hint pairs from each main run against all 173 evaluation questions. No evaluation question has half of its 13-grams covered by a synthesized question, and the largest coverage is 0.17. Because n-gram matching misses reworded questions, we also ran a semantic review with an LLM judge on a 0 to 4 scale. No pair was rated above 2, the level at which two questions share a setup or technique but ask something different.</p>
-<p>This analysis covers the training data that OPSE adds. It cannot rule out that the starting checkpoints saw the evaluation questions during pretraining, an exposure that the base model and every method trained from it would share.</p>
 
 <h2 id="cite">Code and citation</h2>
 <p>Code is available at <a href="https://github.com/GasolSun36/OPSE">github.com/GasolSun36/OPSE</a>. The paper has pseudocode, hyperparameters, the full prompts, and the proofs.</p>

@@ -76,6 +76,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   column-gap: 56px;
 }
 .rail { position: sticky; top: 32px; align-self: start; font-family: var(--font-display); font-size: 0.8rem; }
+.mobile-contents { display: none; }
 .rail p { margin: 0 0 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; font-weight: 600; }
 .rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; border-left: 1px solid var(--rule); }
 .rail a { display: block; padding-left: 14px; color: var(--muted); text-decoration: none; line-height: 1.35; }
@@ -140,6 +141,14 @@ code { font-family: var(--font-mono); font-size: 0.84em; }
 
 figure { margin: 30px 0 30px; }
 .plate { background: #ffffff; border: 1px solid var(--rule); border-radius: 6px; padding: 14px; }
+.zoom-link { display: block; cursor: zoom-in; text-decoration: none; }
+.zoom-link span { display: block; margin-top: 8px; text-align: right; font: 0.8rem var(--font-display); }
+#overview-dialog { width: min(96vw, 1600px); max-width: 96vw; max-height: 94dvh; padding: 0; border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); }
+#overview-dialog::backdrop { background: rgb(20 21 32 / 72%); }
+#overview-dialog header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; font: 0.9rem var(--font-display); }
+#overview-dialog button { font: inherit; color: var(--accent); padding: 8px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
+.zoom-scroll { max-height: 78dvh; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--rule); }
+.zoom-scroll img { display: block; }
 .plate img { display: block; max-width: 100%; height: auto; }
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px 16px; }
 figcaption { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 10px; max-width: 680px; }
@@ -184,7 +193,9 @@ thead th { font-weight: 600; font-size: 0.72rem; color: var(--muted); border-bot
 .num { text-align: right; font-family: var(--font-mono); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
 thead .num { font-family: var(--font-display); font-size: 0.72rem; }
 tbody th { font-weight: 500; }
-table.results { margin-top: 22px; min-width: 620px; }
+summary { cursor: pointer; color: var(--accent); }
+.result-detail { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--rule); font: 0.84rem/1.5 var(--font-display); }
+table.results { margin-top: 10px; min-width: 620px; }
 table.results .model { white-space: normal; vertical-align: top; font-weight: 600; width: 9.5em; padding-top: 8px; }
 table.results tr.group-start > * { border-top: 1px solid var(--rule); padding-top: 8px; }
 table.results tbody tr:first-child > * { border-top: 0; }
@@ -248,6 +259,21 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule);
 .ctl button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .ctl .play { margin-left: auto; min-width: 5.4em; }
 
+/* Show the selected score next to its gain when the whole table cannot fit. */
+#rounds { container-type: inline-size; }
+@container (max-width: 610px) {
+  table.rounds { min-width: 0; }
+  .rounds :is(th, td) { padding-inline: 4px; }
+  .rounds .num { display: none; }
+  .rounds[data-round="0"] .c0, .rounds[data-round="1"] .c1,
+  .rounds[data-round="2"] .c2, .rounds[data-round="3"] .c3 { display: table-cell; }
+  .rounds .gainhead { width: 48%; }
+  .rounds .legend { display: none; }
+  .rounds .gaincell { gap: 5px; }
+  .rounds .stack { min-width: 0; }
+  .rounds .gainval { width: 3.1em; }
+}
+
 /* rounds toggle */
 table.rounds td.num, table.rounds thead .num { transition: opacity 0.4s; }
 table.rounds[data-round="0"] :is(.c1, .c2, .c3),
@@ -260,47 +286,6 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 .seg.off { margin-right: 0; }
 .seg:last-child { border-radius: 0; }
 .seg.r3, .seg.r2:has(+ .off), .seg.r1:has(+ .off) { border-radius: 0 4px 4px 0; }
-
-/* stepper */
-.step-text { min-height: 6.2em; }
-.step-title { font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; margin: 0 0 4px; }
-.step-body { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin: 0; max-width: 680px; }
-.step-count { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); margin: 10px 0 0; min-height: 2.6em; }
-.stage { position: relative; width: 100%; aspect-ratio: 840 / 250; margin-top: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.sdot {
-  position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--bar-muted);
-  transition: left 0.8s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.8s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.5s, background-color 0.4s;
-}
-.sdot.sel, .sdot.rw { background: var(--accent); }
-.sdot.zero { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bar-muted); }
-.snode {
-  position: absolute; top: 50%; width: 104px; margin-left: -52px; transform: translateY(-50%); text-align: center;
-  font-family: var(--font-display); font-size: 0.66rem; line-height: 1.25; color: var(--muted);
-  transition: left 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.5s;
-}
-.snode b {
-  display: inline-block; margin-bottom: 5px; padding: 4px 11px; border: 1.5px solid var(--ink); border-radius: 14px;
-  font-family: var(--font-mono); font-weight: 500; font-size: 0.76rem; color: var(--ink); background: var(--surface); white-space: nowrap;
-  transition: background-color 0.4s, border-color 0.4s;
-}
-.snode span { display: block; }
-.snode.on b { border-color: var(--accent); background: var(--accent-tint); }
-.n-left { left: 9%; }
-.n-right { left: 91%; }
-.n-right.moved { left: 9%; }
-.slabel { position: absolute; font-family: var(--font-display); font-size: 0.66rem; color: var(--muted); opacity: 0; transition: opacity 0.4s; white-space: nowrap; }
-.slabel.lo { left: 22%; top: 74%; }
-.slabel.hi { right: 22%; top: 74%; }
-.slabel.kept { left: 21%; top: 10%; color: var(--accent); font-weight: 600; }
-.sbracket { position: absolute; left: 21%; width: 12.5%; top: 24%; height: 7px; border: 1.5px solid var(--accent); border-bottom: 0; opacity: 0; transition: opacity 0.4s; }
-.stage[data-step="3"] :is(.slabel, .sbracket) { opacity: 1; transition-delay: 0.5s; }
-.sline {
-  position: absolute; left: 19%; right: 19%; top: 50%; height: 2px; margin-top: -1px; opacity: 0; transition: opacity 0.4s;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 16px);
-  animation: flow 0.7s linear infinite;
-}
-.stage[data-step="4"] .sline { opacity: 1; transition-delay: 0.5s; }
-@keyframes flow { to { background-position: 16px 0; } }
 
 /* token divergence */
 .kl-ctx { display: grid; gap: 5px; font-family: var(--font-display); font-size: 0.8rem; line-height: 1.45; margin-bottom: 10px; }
@@ -341,15 +326,9 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 .kl-note { margin: 4px 0 0; font-size: 0.7rem; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sdot, .snode, .seg, .cb, .sline, .slabel, .sbracket { transition: none !important; animation: none !important; }
+  .seg, .cb { transition: none !important; animation: none !important; }
 }
 @media (max-width: 640px) {
-  .stage { aspect-ratio: 4 / 3; }
-  .sdot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; }
-  .snode { width: 76px; margin-left: -38px; font-size: 0.6rem; }
-  .snode b { padding: 3px 7px; font-size: 0.68rem; }
-  .n-left { left: 10.5%; } .n-right { left: 89.5%; } .n-right.moved { left: 10.5%; }
-  .step-text { min-height: 10.5em; }
   .ctl .play { margin-left: 0; }
   .kl-detail { grid-template-columns: minmax(0, 1fr); }
   .kl-ctx > div { grid-template-columns: minmax(0, 1fr); }
@@ -358,6 +337,10 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 @media (max-width: 980px) {
   .page { grid-template-columns: minmax(0, 1fr); padding-top: 36px; }
   .rail { display: none; }
+  .mobile-contents { display: block; margin-top: 24px; border-block: 1px solid var(--rule); font: 0.9rem/1.5 var(--font-display); }
+  .mobile-contents summary { padding: 10px 0; }
+  .mobile-contents ol { margin: 0 0 12px; padding-left: 1.6em; }
+  .mobile-contents a { display: inline-block; padding: 4px 0; }
 }
 @media (max-width: 640px) {
   .g-row { grid-template-columns: 84px minmax(0, 1fr) 2.9em; column-gap: 8px; padding: 2px 0; }
@@ -389,16 +372,7 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 <div class="page">
 <nav class="rail" aria-label="Contents">
   <p>Contents</p>
-  <ol>
-    <li><a href="#problem">Where the teacher's advantage comes from</a></li>
-    <li><a href="#observation">Writing and solving are not symmetric</a></li>
-    <li><a href="#method">One round of OPSE</a></li>
-    <li><a href="#results">Results</a></li>
-    <li><a href="#analysis">Which design choices matter</a></li>
-    <li><a href="#voting">Is this majority voting?</a></li>
-    <li><a href="#contamination">Contamination check</a></li>
-    <li><a href="#cite">Code and citation</a></li>
-  </ol>
+  <ol><li><a href="#problem">Where the teacher's advantage comes from</a></li><li><a href="#observation">Writing and solving are not symmetric</a></li><li><a href="#method">One round of OPSE</a></li><li><a href="#results">Results</a></li><li><a href="#analysis">Which design choices matter</a></li><li><a href="#voting">Is this majority voting?</a></li><li><a href="#cite">Code and citation</a></li></ol>
 </nav>
 
 <article>
@@ -410,6 +384,11 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
   <p class="affil"><sup>1</sup>University of Illinois Urbana-Champaign · <sup>2</sup>HKUST · <sup>3</sup>Washington University in St. Louis · <sup>4</sup>Pennsylvania State University · <sup>*</sup>equal contribution</p>
   <p class="links"><a href="https://github.com/GasolSun36/OPSE">Code on GitHub</a><a href="#cite">Cite this work</a></p>
 </header>
+
+<details class="mobile-contents">
+  <summary>Contents</summary>
+  <nav aria-label="Article sections"><ol><li><a href="#problem">Where the teacher's advantage comes from</a></li><li><a href="#observation">Writing and solving are not symmetric</a></li><li><a href="#method">One round of OPSE</a></li><li><a href="#results">Results</a></li><li><a href="#analysis">Which design choices matter</a></li><li><a href="#voting">Is this majority voting?</a></li><li><a href="#cite">Code and citation</a></li></ol></nav>
+</details>
 
 <section class="brief" aria-labelledby="brief-h">
   <h2 id="brief-h">In brief</h2>
@@ -455,27 +434,14 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 <p>Each round starts from a checkpoint <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> and has four stages: train a synthesizer to write problem–hint pairs, sample a bank of pairs from it, select a subset, and distill. The distilled student starts the next round.</p>
 
 <figure class="wide">
-  <div class="panel" id="stepper">
-    <p class="fig-title">Step through one round</p>
-    <p class="fig-sub">Schematic. Dot counts are scaled down, and which dots are rewarded, kept, or selected is illustrative.</p>
-    <div class="ctl steps" role="group" aria-label="Stage of the round"><button type="button" class="play">&#9654; Play</button></div>
-    <div class="step-text" aria-live="polite">
-      <p class="step-title"></p>
-      <p class="step-body"></p>
-    </div>
-    <div class="stage" data-step="0" aria-hidden="true">
-      <div class="snode n-left"><b></b><span></span></div>
-      <div class="snode n-right"><b></b><span></span></div>
-      <span class="sline"></span>
-      <span class="sbracket"></span>
-      <span class="slabel kept">kept: lowest 20%</span>
-      <span class="slabel lo">lower early divergence</span>
-      <span class="slabel hi">higher</span>
-    </div>
-    <p class="step-count"></p>
-  </div>
-  <figcaption><b>One round, stage by stage.</b> The numbers in each caption are the ones used in the paper's main experiments.</figcaption>
+  <a class="plate zoom-link" href="fig/overview.png" aria-label="Enlarge method overview"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."><span>Enlarge figure ↗</span></a>
+  <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
 </figure>
+
+<dialog id="overview-dialog" aria-labelledby="overview-title">
+  <header><strong id="overview-title">Method overview</strong><form method="dialog"><button autofocus>Close</button></form></header>
+  <div class="zoom-scroll" tabindex="0" aria-label="Full-size diagram, scroll to explore"><img src="fig/overview.png" width="1900" height="1135" alt="Full-size OPSE method overview"></div>
+</dialog>
 
 <h3>Measuring what a hint changes</h3>
 <p>Both the reward and the selection rule rest on one quantity: how strongly the hint shifts the frozen model's next-token predictions along a student response. For a response <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span> to problem <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> with hint <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>, we compare the two predictions at each position <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>,</p>
@@ -556,11 +522,6 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <p>where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">D(x,c)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> is the mean hint-induced divergence over full unhinted responses. Each factor rules out a specific failure. Optimizing divergence alone would reward a misleading hint that produces a large shift by steering the model to a different answer, so the first gate requires the hinted majority answer to match the unhinted one. The second gate requires the hint to raise the consensus rate, with at least two unhinted samples agreeing, which excludes problems where the student has no consensus at all. Among the pairs that pass, a larger divergence earns more reward, so trivial problems and hints that leave the predictions unchanged earn almost nothing.</p>
 <p>The full reward adds a rule-based validity check (one problem, one hint, no stated answer), a completion gate that discards problems the model cannot finish within its token budget, and two embedding-based diversity factors that keep GRPO from collapsing onto a few high-reward problems.</p>
 
-<figure class="wide">
-  <div class="plate"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."></div>
-  <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
-</figure>
-
 <h3>Stages 2 and 3: fill a bank, then keep the low-divergence pairs</h3>
 <p>After 30 GRPO steps we sample about 48,000 generations from the synthesizer, then de-duplicate and filter them into a bank of about 8,000 problem–hint pairs. For distillation we keep the 20% of pairs (about 1,600) with the <em>lowest</em> mean divergence over the first 512 tokens of student responses.</p>
 <p>The two stages favor opposite ends of the same quantity, and this is deliberate. Rewarding large divergence pushes the synthesizer toward hints that change the model's predictions substantially. A large divergence does not guarantee useful supervision, though, because the hint itself may be flawed. It can shift the teacher by introducing assumptions that are absent from the problem, without helping the student derive the answer from the problem alone. Selection therefore keeps, among the synthesizer's outputs, the pairs on which the hinted teacher stays closest to the student along the student's own early reasoning. Scoring only a 512-token prefix keeps selection cheap: generation and scoring both stop there.</p>
@@ -568,15 +529,6 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 
 <h3>Stage 4: on-policy self-distillation</h3>
 <p>The student starts at <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> and trains on the selected problems with standard OPSD for 200 optimizer steps. For each problem it samples 8 responses from the problem alone. The frozen teacher scores the same tokens with the hint in its context, and the student minimizes a clipped forward KL to the teacher at every token. The synthetic problems have no reference answers, so the objective has no reward term. The supervision is dense: a target distribution at every token instead of one pseudo-label per problem, computed on the student's own samples.</p>
-<p>The teacher prompt presents the hint as a reference solution and ends with the same instruction the student receives:</p>
-<pre>Problem: <span class="ph">x</span>
-Here is a reference solution to this problem:
-=== Reference Solution Begin ===
-<span class="ph">c</span>
-=== Reference Solution End ===
-After reading the reference solution above, make sure you understand the reasoning
-behind each step.
-Please reason step by step, and put your final answer within \boxed{}.</pre>
 <p>No stage uses human-written problems, reference answers, or a stronger model. Final answers are only compared with one another, never with a label. The one auxiliary model is a text-embedding model used for de-duplication and diversity, and it never judges correctness.</p>
 
 <h2 id="results">Results</h2>
@@ -703,7 +655,9 @@ Please reason step by step, and put your final answer within \boxed{}.</pre>
       </div>
       <div class="g-row g-axis" aria-hidden="true"><span></span><span class="axis"><span style="left:11.11%">−4</span><span style="left:33.33%">−2</span><span style="left:55.56%">0</span><span style="left:77.78%">+2</span><span style="left:100.00%">+4</span></span><span></span></div>
     </div></div>
-    <div class="scroll"><table class="results">
+    <details class="result-detail">
+      <summary>Full benchmark scores</summary>
+      <div class="scroll"><table class="results">
     <thead><tr><th>Model</th><th>Method</th><th>Zero-data</th><th class="num">AMC23</th><th class="num">AIME24</th><th class="num">AIME25</th><th class="num">HMMT25</th><th class="num">Avg.</th></tr></thead>
     <tbody><tr class=" group-start">
       <th scope="rowgroup" rowspan="6" class="model">Qwen3-4B-<wbr>Instruct-2507</th>
@@ -759,6 +713,7 @@ Please reason step by step, and put your final answer within \boxed{}.</pre>
 <tr class="is-opse">
       
       <th scope="row">OPSE</th><td class="zd">yes</td><td class="num">71.4</td><td class="num best">42.6</td><td class="num best">31.3</td><td class="num best">18.2</td><td class="num best avg">40.9</td></tr></tbody></table></div>
+    </details>
   </div>
   <figcaption><b>Main results after one round.</b> Mean average@16 accuracy (%) over three seeds; bold marks the best score per model and benchmark. Avg. includes AMC23, which is also used for checkpoint selection.</figcaption>
 </figure>
@@ -925,11 +880,6 @@ Please reason step by step, and put your final answer within \boxed{}.</pre>
 <p><b>Selection.</b> All four rules keep 20% of the bank. Keeping the highest-divergence pairs (57.9%) is 1.7 points worse than keeping the lowest (59.6%), and random selection gives 56.7%. Scoring only the first 512 tokens gives 59.0%, which is 2.3 above random and 0.6 below full-response scoring. We use the prefix rule for its lower cost.</p>
 <p><b>Teacher context.</b> We replaced the hint with the majority answer of 10 student samples, or with a full sampled derivation that reaches that answer. The answer alone peaks at 58.2%. With the full derivation, accuracy falls to 53.5% by step 200, below the base model on every benchmark. Our hypothesis is that a strategy hint is the most learnable of the three because the teacher can apply it to the student's own partial solution. A final answer says where the reasoning should end and gives little guidance on how to get there. A full derivation commits to one route, and if the student takes another, the teacher may favor a step whose prerequisites the student lacks.</p>
 
-<h3>Three further checks</h3>
-<p><b>Other distillation updates.</b> OPSE produces and selects the pairs before distillation, so the update rule can be swapped. Replacing vanilla OPSD with the entropy-aware EAD update of <a href="https://arxiv.org/abs/2610.05048">E²-OPSD</a> raises the Qwen3-4B average from 59.0% to 60.7%, with AIME25 moving from 51.2% to 56.0%. Combining OPSD with EOPD gives 56.2%, so the benefit depends on the choice of update.</p>
-<p><b>Sampling budgets.</b> Against OPSD trained on DeepMath, OPSE has higher four-benchmark pass@1, while pass@128 differs by less than one point. The clearest average gain from self-generated problems and hints is that the student needs fewer attempts to find a correct solution. At large budgets, which setup is better depends on the benchmark.</p>
-<p><b>Compute.</b> Counting synthesizer training, generation, and filtering, OPSE reaches 57.84% four-benchmark accuracy at 11.87 × 10<sup>18</sup> estimated FLOPs. R-Zero, matched on solver-training compute, reaches 54.78% at 14.75 × 10<sup>18</sup>. That is a 3.06-point gain with about 20% fewer total FLOPs.</p>
-
 <h2 id="voting">Is this majority voting?</h2>
 <p>Because the reward uses consensus, a fair question is whether OPSE simply trains the model toward its majority answer. It does not. Consensus appears only inside the synthesizer's reward, as a training signal for the hint writer. The student is trained on token-level targets from the hinted teacher along its own rollouts, and it never receives the consensus answer as a label.</p>
 <p>The paper makes the difference precise. Let <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span> and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi></mrow><annotation encoding="application/x-tex">Q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">Q</span></span></span></span> be the unhinted and hinted distributions over complete responses <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi></mrow><annotation encoding="application/x-tex">Y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span></span></span></span>, and suppose an update can only reweight responses by their final answer <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>, giving <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>w</mi></msub></mrow><annotation encoding="application/x-tex">P_w</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0269em;">w</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>. The best such update leaves a residual</p>
@@ -940,10 +890,6 @@ M367 15 v585 v0 v585 c2.667,10,9.667,15,21,15
 c10,0,16.667,-5,20,-15 v-585 v0 v-585 c-2.667,-10,-9.667,-15,-21,-15
 c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span><span class="mpunct">,</span></span></span></span></span></div>
 <p>which is positive whenever the hint changes the relative probabilities of two solutions that reach the same answer. A hint that strengthens the existing consensus can therefore still supply supervision that no reweighting of final answers reproduces. The teacher-context ablation agrees with this: giving the teacher the majority answer alone peaks 0.8 points below giving it the hint.</p>
-
-<h2 id="contamination">Contamination check</h2>
-<p>The synthesizer is initialized from the model under evaluation, so it could reproduce evaluation questions the model saw during pretraining. We compared the roughly 1,600 selected problem–hint pairs from each main run against all 173 evaluation questions. No evaluation question has half of its 13-grams covered by a synthesized question, and the largest coverage is 0.17. Because n-gram matching misses reworded questions, we also ran a semantic review with an LLM judge on a 0 to 4 scale. No pair was rated above 2, the level at which two questions share a setup or technique but ask something different.</p>
-<p>This analysis covers the training data that OPSE adds. It cannot rule out that the starting checkpoints saw the evaluation questions during pretraining, an exposure that the base model and every method trained from it would share.</p>
 
 <h2 id="cite">Code and citation</h2>
 <p>Code is available at <a href="https://github.com/GasolSun36/OPSE">github.com/GasolSun36/OPSE</a>. The paper has pseudocode, hyperparameters, the full prompts, and the proofs.</p>
@@ -1024,7 +970,7 @@ c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></
           seg.classList.toggle('off', !on);
         });
         var cum = $('.gainval', tr).getAttribute('data-cum').split(',');
-        $('.gainval', tr).textContent = n === 0 ? '–' : signed(+cum[n]);
+        $('.gainval', tr).textContent = signed(+cum[n]);
       });
     }
     var p = player($('.play', root), 4, setRound, 1100);
@@ -1034,112 +980,16 @@ c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></
     setRound(3);
   })();
 
-  /* ---------- one round, step by step ---------- */
   (function () {
-    var root = $('#stepper');
-    if (!root) return;
-    var stage = $('.stage', root);
-    var N = 240, COLS = 24, ROWS = 10, KEEP = 40, SEL = 8;
-    var seed = 7;
-    var rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-
-    // which dots survive the filters, and their (illustrative) divergence rank
-    var idx = []; for (var i = 0; i < N; i++) idx.push(i);
-    for (i = N - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-    var rank = {}; idx.slice(0, KEEP).forEach(function (d, r) { rank[d] = r; });
-    // illustrative reward pattern for the first 64 dots (one GRPO step)
-    var reward = []; for (i = 0; i < 64; i++) reward.push(rnd() < 0.42 ? 0.35 + 0.65 * rnd() : 0);
-
-    var dots = [];
-    for (i = 0; i < N; i++) {
-      var d = el('i', 'sdot');
-      d.style.transitionDelay = ((i % COLS) * 9) + 'ms';
-      stage.appendChild(d); dots.push(d);
-    }
-    var steps = [
-      { name: 'Train synthesizer', title: 'Train the synthesizer with a label-free reward',
-        body: 'Each GRPO step samples 8 groups of 8 problem–hint pairs. The frozen model answers each problem 10 times without the hint and 10 times with it. A pair that fails a gate earns zero. The others earn the divergence their hint induces. This runs for 30 steps.',
-        count: 'One GRPO step: 64 pairs \u00B7 filled = earns reward \u00B7 hollow = fails a gate, earns zero' },
-      { name: 'Sample', title: 'Sample from the trained synthesizer',
-        body: 'The trained synthesizer always receives the same instruction, so all variety comes from sampling. We draw about 48,000 generations.',
-        count: '≈ 48,000 generations · each dot stands for about 200' },
-      { name: 'Filter', title: 'De-duplicate and filter into a bank',
-        body: 'Malformed outputs and semantic or lexical near-duplicates are removed. The consensus gates are not applied here: they shaped what the synthesizer learned to write, and that is their only role.',
-        count: '≈ 8,000 problem–hint pairs in the bank' },
-      { name: 'Select', title: 'Rank by early divergence and keep the lowest 20%',
-        body: 'For each pair, the frozen model scores the first 512 tokens of 4 student responses with and without the hint. We keep the pairs where the hinted teacher stays closest to the student.',
-        count: '≈ 1,600 pairs selected for distillation' },
-      { name: 'Distill', title: 'Distill on the selected problems',
-        body: 'The student samples 8 responses per problem from the problem alone. The frozen teacher reads the hint and supplies a next-token target at every position of those responses. This runs for 200 optimizer steps.',
-        count: '200 OPSD steps · 8 student rollouts per problem' },
-      { name: 'Next round', title: 'The distilled student starts the next round',
-        body: 'The checkpoint with the best AMC23 accuracy becomes the new frozen model. It initializes the next synthesizer and computes the next round’s rewards, selection scores, and distillation targets.',
-        count: 'Round 2 begins from the new θ₀' }
-    ];
-    // [chip, label] for the left and right model nodes at each step
-    var nodes = [
-      [['G\u03C6', 'synthesizer, in training'], null],
-      [['G\u03C6', 'trained synthesizer'], null],
-      [['G\u03C6', 'trained synthesizer'], null],
-      [['\u03B8\u2080', 'frozen model scores each pair'], null],
-      [['\u03B8\u2080 + c', 'teacher: frozen, reads the hint'], ['\u03B8', 'student: problem only']],
-      [null, ['\u03B8\u2080', 'new frozen model']]
-    ];
-    var left = $('.n-left', stage), right = $('.n-right', stage);
-    var ctl = $('.steps', root);
-    var playBtn = $('.play', root);
-    var buttons = steps.map(function (s, k) {
-      var b = el('button', null, (k + 1) + '  ' + s.name);
-      b.type = 'button';
-      b.addEventListener('click', function () { p.stop(); go(k); });
-      ctl.insertBefore(b, playBtn);
-      return b;
+    var link = $('.zoom-link');
+    var dialog = $('#overview-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    link.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      dialog.showModal();
+      $('.zoom-scroll', dialog).scrollTo(0, 0);
     });
-    var gx = function (c) { return 22 + c * (56 / (COLS - 1)); };
-    var gy = function (r) { return 12 + r * (76 / (ROWS - 1)); };
-
-    function place(dot, x, y, o, cls) {
-      dot.style.left = x + '%'; dot.style.top = y + '%'; dot.style.opacity = o;
-      dot.className = 'sdot' + (cls ? ' ' + cls : '');
-    }
-    function go(k) {
-      stage.setAttribute('data-step', k);
-      buttons.forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === k)); });
-      $('.step-title', root).textContent = steps[k].title;
-      $('.step-body', root).textContent = steps[k].body;
-      $('.step-count', root).textContent = steps[k].count;
-      var nl = nodes[k][0], nr = nodes[k][1];
-      left.style.opacity = nl ? 1 : 0; right.style.opacity = nr ? 1 : 0;
-      if (nl) { $('b', left).textContent = nl[0]; $('span', left).textContent = nl[1]; }
-      if (nr) { $('b', right).textContent = nr[0]; $('span', right).textContent = nr[1]; }
-      left.classList.toggle('on', k === 4);
-      right.classList.toggle('on', k >= 4);
-      right.classList.toggle('moved', k === 5);
-      dots.forEach(function (dot, n) {
-        var c = n % COLS, r = Math.floor(n / COLS), kept = rank[n] != null, sel = kept && rank[n] < SEL;
-        if (k === 0) {
-          if (n < 64) {
-            var g = Math.floor(n / 8), m = n % 8;
-            place(dot, 26 + g * (48 / 7), 12 + m * (76 / 7), reward[n] ? reward[n] : 1, reward[n] ? 'rw' : 'zero');
-          } else place(dot, 10, 50, 0);
-        } else if (k === 1) {
-          place(dot, gx(c), gy(r), 1);
-        } else if (k === 2) {
-          place(dot, gx(c), gy(r), kept ? 1 : 0.12);
-        } else if (k === 3) {
-          if (kept) place(dot, 22 + rank[n] * (56 / (KEEP - 1)), rank[n] % 2 ? 57 : 43, 1, sel ? 'sel' : '');
-          else place(dot, gx(c), gy(r), 0);
-        } else if (k === 4) {
-          if (sel) place(dot, 44 + (rank[n] % 4) * 4, rank[n] < 4 ? 36 : 64, 1, 'sel');
-          else if (kept) place(dot, 22 + rank[n] * (56 / (KEEP - 1)), rank[n] % 2 ? 57 : 43, 0);
-          else place(dot, gx(c), gy(r), 0);
-        } else {
-          if (sel) place(dot, 44 + (rank[n] % 4) * 4, rank[n] < 4 ? 36 : 64, 0, 'sel'); else place(dot, gx(c), gy(r), 0);
-        }
-      });
-    }
-    var p = player(playBtn, steps.length, go, 2400);
-    go(0);
   })();
 
   /* ---------- token-level divergence (schematic) ---------- */

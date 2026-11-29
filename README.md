@@ -24,7 +24,7 @@ under the bio.
 
 The OPSE post (`blog/opse/`) is generated, so edit its sources instead of the
 output. They are in `blog/_src/opse/`: `body.html` is the text, `style.css` the
-styling, `interactive.js` the three interactive figures, and `build.js` holds
+styling, `interactive.js` the article interactions, and `build.js` holds
 the numbers behind the charts and stitches everything into
 `blog/opse/index.html`. Math in `body.html` is written as `\( ... \)` and
 `$$ ... $$` and is rendered to HTML at build time, so the page loads no math
