@@ -1,0 +1,8 @@
+{
+  "name": "blog-src",
+  "private": true,
+  "description": "Build sources for the posts under blog/. Not published: Jekyll skips underscore-prefixed folders.",
+  "dependencies": {
+    "katex": "0.16.47"
+  }
+}
