@@ -1,5 +1,4 @@
-/* Layout idea: a narrow contents rail on the left, a 680px reading measure,
-   and figures that run wider than the text to the right. Single light theme on a
+/* A narrow contents rail sits beside one column for text and figures. Single light theme on a
    white page, by choice. One accent (the
    "hint" purple of the paper's Figure 1) marks OPSE everywhere; baselines stay gray. */
 :root {
@@ -56,9 +55,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .rail a { display: block; padding-left: 14px; color: var(--muted); text-decoration: none; line-height: 1.35; }
 .rail a:hover { color: var(--ink); }
 
-article { min-width: 0; }
-article > * { max-width: 680px; }
-article > .wide { max-width: 880px; }
+article { min-width: 0; width: 100%; max-width: 680px; }
 
 .kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 14px; }
 h1 {
@@ -125,7 +122,7 @@ figure { margin: 30px 0 30px; }
 .zoom-scroll img { display: block; }
 .plate img { display: block; max-width: 100%; height: auto; }
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px 16px; }
-figcaption { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 10px; max-width: 680px; }
+figcaption { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 10px; }
 figcaption b { color: var(--ink); font-weight: 600; }
 .fig-title { font-family: var(--font-display); font-weight: 600; font-size: 0.92rem; margin: 0 0 2px; }
 .fig-sub { font-family: var(--font-display); font-size: 0.78rem; color: var(--muted); margin: 0 0 16px; }
