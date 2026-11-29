@@ -24,8 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <style>
-/* Layout idea: a narrow contents rail on the left, a 680px reading measure,
-   and figures that run wider than the text to the right. Single light theme on a
+/* A narrow contents rail sits beside one column for text and figures. Single light theme on a
    white page, by choice. One accent (the
    "hint" purple of the paper's Figure 1) marks OPSE everywhere; baselines stay gray. */
 :root {
@@ -82,9 +81,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .rail a { display: block; padding-left: 14px; color: var(--muted); text-decoration: none; line-height: 1.35; }
 .rail a:hover { color: var(--ink); }
 
-article { min-width: 0; }
-article > * { max-width: 680px; }
-article > .wide { max-width: 880px; }
+article { min-width: 0; width: 100%; max-width: 680px; }
 
 .kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 14px; }
 h1 {
@@ -151,7 +148,7 @@ figure { margin: 30px 0 30px; }
 .zoom-scroll img { display: block; }
 .plate img { display: block; max-width: 100%; height: auto; }
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px 16px; }
-figcaption { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 10px; max-width: 680px; }
+figcaption { font-family: var(--font-display); font-size: 0.8rem; line-height: 1.5; color: var(--muted); margin-top: 10px; }
 figcaption b { color: var(--ink); font-weight: 600; }
 .fig-title { font-family: var(--font-display); font-weight: 600; font-size: 0.92rem; margin: 0 0 2px; }
 .fig-sub { font-family: var(--font-display); font-size: 0.78rem; color: var(--muted); margin: 0 0 16px; }
@@ -409,7 +406,7 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 <p>Our key observation is that writing a problem and solving it are not symmetric: the writer picks the key idea first and builds the problem around it, whereas the solver must recover that idea from the statement alone. When writing an algebra problem, for example, the model can start from a substitution and construct the problem so that the substitution unlocks it. When solving the same problem, the same model sees only the statement and may never find that substitution. This asymmetry is where the privileged information comes from. It lets us construct a capability gap between two copies of the same model: the teacher, which reads the writer's hint, and the student, which does not. As the writer, the model can state the key idea in a hint without revealing the answer, and the hint then guides the teacher at the step where the student would miss it.</p>
 <p>Here is a pair that the synthesizer produced during our Qwen3-4B run.</p>
 
-<div class="pair wide">
+<div class="pair">
   <div class="problem">
     <h4>The student sees the problem</h4>
     <p>A certain forest preserve has a network of 20 distinct trails, each connecting two distinct points (nodes) where animals gather. No trail connects a node to itself, and no three trails form a triangle (i.e., there are no three mutually connected nodes). There are exactly 15 pairs of trails that share a single common node, and each trail shares at most one node with every other trail. Determine the maximum number of trails that could possibly intersect at a single node—that is, the maximum possible number of trails that share a common endpoint at one node—under these constraints.</p>
@@ -433,7 +430,7 @@ table.rounds[data-round="2"] td.c2, table.rounds[data-round="3"] td.c3 { backgro
 <h2 id="method">One round of OPSE</h2>
 <p>Each round starts from a checkpoint <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> and has four stages: train a synthesizer to write problem–hint pairs, sample a bank of pairs from it, select a subset, and distill. The distilled student starts the next round.</p>
 
-<figure class="wide">
+<figure>
   <a class="plate zoom-link" href="fig/overview.png" aria-label="Enlarge method overview"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."><span>Enlarge figure ↗</span></a>
   <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
 </figure>
@@ -457,7 +454,7 @@ c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v0 v585 h43z"/></svg></span></span></
 <p>where the tilde restricts both distributions to the union of their top-16 tokens and renormalizes. Both come from the same frozen model, so <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\delta_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0379em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> measures only the effect of the teacher's context. Averaging <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\delta_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0379em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> over a response gives the hint-induced divergence of that response.</p>
 <p>The toy example below uses the problem and hint from the paper's overview figure. Most tokens are predicted the same way with or without the hint, and the divergence concentrates at the few positions where the hint matters.</p>
 
-<figure class="wide">
+<figure>
   <div class="panel" id="kl">
     <p class="fig-title">Where a hint changes the next-token prediction</p>
     <p class="fig-sub">Schematic. The probabilities are invented for illustration and words stand in for tokens. Hover over or tap a token.</p>
@@ -534,7 +531,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <h2 id="results">Results</h2>
 <p>We evaluate Qwen3-4B-Instruct-2507, OLMo-3-7B-Instruct, and Ministral-3-8B-Instruct-2512 on four competition-level math benchmarks: AMC23, AIME24, AIME25, and HMMT25. Scores are average@16 accuracy over three evaluation seeds. All of our training problems are synthesized, so there is no held-out validation set; we use AMC23 to select checkpoints and treat the other three benchmarks as tests. We compare against two zero-data methods, R-Zero and <a href="https://arxiv.org/abs/2605.09959">G-Zero</a>, and against OPSD and GRPO trained on the human-curated <a href="https://arxiv.org/abs/2504.11456">DeepMath-103K</a> dataset with reference solutions and answers.</p>
 
-<figure class="wide">
+<figure>
   <div class="panel">
     <p class="fig-title">One round of OPSE gains 1.5 to 3.3 points; no baseline gains more than 0.7</p>
     <p class="fig-sub">Change in four-benchmark average accuracy relative to the starting checkpoint, in percentage points</p>
@@ -724,7 +721,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <h3>Iterating the loop</h3>
 <p>As the student improves, can the synthesizer still find pairs on which the updated student does better with the hint than without it? We ran three rounds from Qwen3-4B. Each round re-initializes the synthesizer from the current student, which also serves as the frozen model for rewards, selection, and distillation.</p>
 
-<figure class="wide">
+<figure>
   <div class="panel">
     <p class="fig-title">Every benchmark improves in every round</p>
     <p class="fig-sub">Qwen3-4B, average@16 accuracy (%). Pick a round, or press Play to watch the gains accumulate.</p>
@@ -767,7 +764,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <h2 id="analysis">Which design choices matter</h2>
 <p>We ran three sets of ablations on Qwen3-4B, summarized on one axis below.</p>
 
-<figure class="wide">
+<figure>
   <div class="panel">
     <p class="fig-title">The consensus gates, the divergence reward, and low-divergence selection each contribute</p>
     <p class="fig-sub">Each line runs from the base model to the configuration's accuracy</p>
