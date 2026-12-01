@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.230 --> 00:00:02.736
+What can a model learn from a hint it writes itself?
+
+00:00:04.460 --> 00:00:09.844
+Take this problem. After you draw one red ball, the trick is to update what's left in the bag.
+
+00:00:10.120 --> 00:00:15.708
+We try it both ways. With the hint, the same answer, three tenths, goes from four votes to eight.
+
+00:00:16.660 --> 00:00:21.878
+That stronger vote lets us reward the writer for how much the hint shifts the model's predictions.
+
+00:00:22.140 --> 00:00:27.020
+From that pool, we keep pairs where the teacher stays closest to the student's early reasoning.
+
+00:00:28.110 --> 00:00:34.061
+The student solves each problem on its own. The teacher reads the hint and scores each next token.
+
+00:00:34.640 --> 00:00:41.226
+Now the student starts the next round. It writes fresh problems and hints, and a frozen copy becomes its teacher.
