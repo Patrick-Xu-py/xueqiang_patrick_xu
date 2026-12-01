@@ -15,95 +15,119 @@ And the teacher starts as a copy of the student.
 00:00:11.438 --> 00:00:14.323
 So where does the teacher get something worth teaching?
 
-00:00:15.390 --> 00:00:17.158
+00:00:15.630 --> 00:00:17.753
+Here's the idea behind the whole loop.
+
+00:00:17.753 --> 00:00:23.084
+If you write a problem around a trick, you already know something that someone solving it might miss.
+
+00:00:23.634 --> 00:00:24.984
+Follow the top row.
+
+00:00:24.984 --> 00:00:29.832
+The model writes problems and hints, and we choose some of those pairs for practice.
+
+00:00:30.212 --> 00:00:32.820
+The student tries each problem on its own.
+
+00:00:32.820 --> 00:00:37.416
+A frozen copy gets the hint and uses it to guide the student's next step.
+
+00:00:37.966 --> 00:00:39.454
+Then the arrow loops back.
+
+00:00:39.454 --> 00:00:43.231
+The student we just trained is the model we start with next time.
+
+00:00:44.140 --> 00:00:45.908
 Look at the problem on the left.
 
-00:00:17.158 --> 00:00:21.856
+00:00:45.908 --> 00:00:50.606
 The model gets to write the question, so it can start with a trick it already knows.
 
-00:00:22.348 --> 00:00:24.909
+00:00:51.098 --> 00:00:53.659
 There are three red balls and two blue ones.
 
-00:00:24.909 --> 00:00:28.343
+00:00:53.659 --> 00:00:57.093
 If the first ball you draw is red, what's left in the bag?
 
-00:00:29.143 --> 00:00:30.798
+00:00:57.893 --> 00:00:59.548
 Two red balls out of four.
 
-00:00:30.798 --> 00:00:32.897
+00:00:59.548 --> 00:01:01.647
 That's the idea behind the hint.
 
-00:00:32.897 --> 00:00:34.997
+00:01:01.647 --> 00:01:03.747
 Only the teacher gets to see it.
 
-00:00:35.723 --> 00:00:38.871
+00:01:04.473 --> 00:01:07.621
 Now, how do we judge that hint without an answer key?
 
-00:00:38.871 --> 00:00:42.315
+00:01:07.621 --> 00:01:11.065
 We let the same model try the problem ten times each way.
 
-00:00:42.890 --> 00:00:44.817
+00:01:11.640 --> 00:01:13.567
 Look at the bars for three tenths.
 
-00:00:44.817 --> 00:00:47.481
+00:01:13.567 --> 00:01:16.231
 Without the hint, that answer gets four votes.
 
-00:00:48.071 --> 00:00:49.623
+00:01:16.821 --> 00:01:18.373
 With the hint, it gets eight.
 
-00:00:50.743 --> 00:00:54.981
+00:01:19.493 --> 00:01:23.731
 The most popular answer stayed the same, and more attempts landed on it.
 
-00:00:54.981 --> 00:00:56.805
+00:01:23.731 --> 00:01:25.555
 That tells us about agreement.
 
-00:00:56.805 --> 00:00:58.689
+00:01:25.555 --> 00:01:27.439
 The model could still be wrong.
 
-00:00:59.390 --> 00:01:00.961
+00:01:28.140 --> 00:01:29.711
 Now look just to the right.
 
-00:01:00.961 --> 00:01:06.490
+00:01:29.711 --> 00:01:35.240
 As the model works through a solution, how much does the hint change what it would write next?
 
-00:01:07.140 --> 00:01:09.398
+00:01:35.890 --> 00:01:38.148
 That's the last term in this formula.
 
-00:01:09.398 --> 00:01:14.098
+00:01:38.148 --> 00:01:42.848
 Once the vote checks pass, a bigger change earns the writer a bigger reward.
 
-00:01:15.140 --> 00:01:19.203
+00:01:43.890 --> 00:01:47.953
 Over here, we're choosing which problems the student will actually train on.
 
-00:01:19.623 --> 00:01:21.459
+00:01:48.373 --> 00:01:50.209
 Why pick the small changes now?
 
-00:01:22.379 --> 00:01:25.016
+00:01:51.129 --> 00:01:53.766
 A big shift can come from a misleading hint, too.
 
-00:01:25.016 --> 00:01:29.699
+00:01:53.766 --> 00:01:58.449
 So we keep pairs where the teacher can follow the student's first few steps.
 
-00:01:30.515 --> 00:01:32.454
+00:01:59.265 --> 00:02:01.204
 Follow the top row of tokens.
 
-00:01:32.454 --> 00:01:35.964
+00:02:01.204 --> 00:02:04.714
 That's the student's own solution, one token at a time.
 
-00:01:36.394 --> 00:01:40.871
+00:02:05.144 --> 00:02:09.621
 The teacher sees exactly what the student has written so far, plus the hint.
 
-00:01:40.871 --> 00:01:44.819
+00:02:09.621 --> 00:02:13.569
 Its prediction for the next token is what the student learns from.
 
-00:01:45.765 --> 00:01:47.431
+00:02:14.515 --> 00:02:16.181
 Now follow the arrow back.
 
-00:01:47.431 --> 00:01:51.498
+00:02:16.181 --> 00:02:20.248
 The student we just trained becomes the starting point for the next round.
 
-00:01:52.057 --> 00:01:55.220
+00:02:20.807 --> 00:02:23.970
 We tried this with a four-billion-parameter model.
 
-00:01:55.220 --> 00:02:02.629
+00:02:23.970 --> 00:02:31.379
 After three rounds, its average on four math benchmarks rose from about fifty-six percent to almost sixty-three.
