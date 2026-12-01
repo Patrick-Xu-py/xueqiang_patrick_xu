@@ -21,113 +21,128 @@ Here's the idea behind the whole loop.
 00:00:17.753 --> 00:00:23.084
 If you write a problem around a trick, you already know something that someone solving it might miss.
 
-00:00:23.634 --> 00:00:24.984
-Follow the top row.
+00:00:23.634 --> 00:00:26.076
+Look at the first box on the top row.
 
-00:00:24.984 --> 00:00:29.832
-The model writes problems and hints, and we choose some of those pairs for practice.
+00:00:26.076 --> 00:00:32.043
+We take a copy of the current model and train it with GRPO to write problems and hints.
 
-00:00:30.212 --> 00:00:32.820
+00:00:32.043 --> 00:00:34.853
+We call that trained writer the synthesizer.
+
+00:00:35.483 --> 00:00:43.034
+Once that training is done, we sample a whole bank of problems and hints from the synthesizer, then select pairs for the student.
+
+00:00:43.434 --> 00:00:46.042
 The student tries each problem on its own.
 
-00:00:32.820 --> 00:00:37.416
+00:00:46.042 --> 00:00:50.638
 A frozen copy gets the hint and uses it to guide the student's next step.
 
-00:00:37.966 --> 00:00:39.454
+00:00:51.188 --> 00:00:52.676
 Then the arrow loops back.
 
-00:00:39.454 --> 00:00:43.231
+00:00:52.676 --> 00:00:56.453
 The student we just trained is the model we start with next time.
 
-00:00:44.140 --> 00:00:45.908
+00:00:57.348 --> 00:00:59.117
 Look at the problem on the left.
 
-00:00:45.908 --> 00:00:50.606
+00:00:59.117 --> 00:01:03.814
 The model gets to write the question, so it can start with a trick it already knows.
 
-00:00:51.098 --> 00:00:53.659
+00:01:04.307 --> 00:01:06.868
 There are three red balls and two blue ones.
 
-00:00:53.659 --> 00:00:57.093
+00:01:06.868 --> 00:01:10.302
 If the first ball you draw is red, what's left in the bag?
 
-00:00:57.893 --> 00:00:59.548
+00:01:11.102 --> 00:01:12.756
 Two red balls out of four.
 
-00:00:59.548 --> 00:01:01.647
+00:01:12.756 --> 00:01:14.856
 That's the idea behind the hint.
 
-00:01:01.647 --> 00:01:03.747
+00:01:14.856 --> 00:01:16.956
 Only the teacher gets to see it.
 
-00:01:04.473 --> 00:01:07.621
+00:01:17.682 --> 00:01:20.829
 Now, how do we judge that hint without an answer key?
 
-00:01:07.621 --> 00:01:11.065
+00:01:20.829 --> 00:01:24.274
 We let the same model try the problem ten times each way.
 
-00:01:11.640 --> 00:01:13.567
+00:01:24.848 --> 00:01:26.775
 Look at the bars for three tenths.
 
-00:01:13.567 --> 00:01:16.231
+00:01:26.775 --> 00:01:29.439
 Without the hint, that answer gets four votes.
 
-00:01:16.821 --> 00:01:18.373
+00:01:30.029 --> 00:01:31.581
 With the hint, it gets eight.
 
-00:01:19.493 --> 00:01:23.731
+00:01:32.701 --> 00:01:36.939
 The most popular answer stayed the same, and more attempts landed on it.
 
-00:01:23.731 --> 00:01:25.555
+00:01:36.939 --> 00:01:38.764
 That tells us about agreement.
 
-00:01:25.555 --> 00:01:27.439
+00:01:38.764 --> 00:01:40.647
 The model could still be wrong.
 
-00:01:28.140 --> 00:01:29.711
+00:01:41.348 --> 00:01:42.920
 Now look just to the right.
 
-00:01:29.711 --> 00:01:35.240
+00:01:42.920 --> 00:01:48.448
 As the model works through a solution, how much does the hint change what it would write next?
 
-00:01:35.890 --> 00:01:38.148
-That's the last term in this formula.
+00:01:49.098 --> 00:01:50.972
+So who learns from this reward?
 
-00:01:38.148 --> 00:01:42.848
-Once the vote checks pass, a bigger change earns the writer a bigger reward.
+00:01:50.972 --> 00:01:52.301
+The synthesizer does.
 
-00:01:43.890 --> 00:01:47.953
+00:01:52.921 --> 00:01:59.992
+When the hint preserves the winning answer and earns it more votes, a bigger shift in predictions earns a bigger reward.
+
+00:02:00.392 --> 00:02:04.935
+GRPO uses that reward to update the synthesizer’s weights.
+
+00:02:04.935 --> 00:02:08.251
+The copy evaluating the hint stays frozen.
+
+00:02:09.223 --> 00:02:13.286
 Over here, we're choosing which problems the student will actually train on.
 
-00:01:48.373 --> 00:01:50.209
+00:02:13.706 --> 00:02:15.543
 Why pick the small changes now?
 
-00:01:51.129 --> 00:01:53.766
+00:02:16.463 --> 00:02:19.099
 A big shift can come from a misleading hint, too.
 
-00:01:53.766 --> 00:01:58.449
+00:02:19.099 --> 00:02:23.782
 So we keep pairs where the teacher can follow the student's first few steps.
 
-00:01:59.265 --> 00:02:01.204
+00:02:24.598 --> 00:02:26.537
 Follow the top row of tokens.
 
-00:02:01.204 --> 00:02:04.714
+00:02:26.537 --> 00:02:30.047
 That's the student's own solution, one token at a time.
 
-00:02:05.144 --> 00:02:09.621
+00:02:30.477 --> 00:02:34.954
 The teacher sees exactly what the student has written so far, plus the hint.
 
-00:02:09.621 --> 00:02:13.569
+00:02:34.954 --> 00:02:38.902
 Its prediction for the next token is what the student learns from.
 
-00:02:14.515 --> 00:02:16.181
+00:02:39.848 --> 00:02:41.514
 Now follow the arrow back.
 
-00:02:16.181 --> 00:02:20.248
+00:02:41.514 --> 00:02:45.581
 The student we just trained becomes the starting point for the next round.
 
-00:02:20.807 --> 00:02:23.970
+00:02:46.140 --> 00:02:49.303
 We tried this with a four-billion-parameter model.
 
-00:02:23.970 --> 00:02:31.379
+00:02:49.303 --> 00:02:56.712
 After three rounds, its average on four math benchmarks rose from about fifty-six percent to almost sixty-three.
