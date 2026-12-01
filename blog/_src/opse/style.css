@@ -111,6 +111,12 @@ code { font-family: var(--font-mono); font-size: 0.84em; }
 .pair .katex { font-size: 1em; }
 
 figure { margin: 30px 0 30px; }
+@media (min-width: 981px) {
+  .method-film { width: min(846px, calc(100vw - 294px)); }
+}
+.method-film video { display: block; width: 100%; height: auto; background: #252339; border-radius: 6px; }
+.method-diagram summary { cursor: pointer; color: var(--accent); font-family: var(--font-display); }
+.method-diagram figure { margin-top: 12px; }
 .plate { background: #ffffff; border: 1px solid var(--rule); border-radius: 6px; padding: 14px; }
 .zoom-link { display: block; cursor: zoom-in; text-decoration: none; }
 .zoom-link span { display: block; margin-top: 8px; text-align: right; font: 0.8rem var(--font-display); }
@@ -121,7 +127,7 @@ figure { margin: 30px 0 30px; }
 .zoom-scroll { max-height: 82dvh; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--rule); padding: 14px; background: #ffffff; }
 /* Enlarged, but sized so the whole diagram is visible at once: limited by the
    window's width and by its height (the figure is 1900 x 1135). */
-.zoom-scroll img { display: block; height: auto; margin: 0 auto; width: min(90vw, 1500px, calc(74dvh * 1900 / 1135)); }
+.zoom-scroll img { display: block; height: auto; margin: 0 auto; width: min(90vw, 1500px, calc(74dvh * 2000 / 1324)); }
 /* On a phone that would be no bigger than the inline figure, so show it at
    about twice the screen width and let the reader pan sideways. */
 @media (max-width: 760px) { .zoom-scroll { padding: 10px; } .zoom-scroll img { width: 860px; max-width: none; } }

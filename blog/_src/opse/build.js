@@ -160,7 +160,7 @@ const body = template
   .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => k(t.trim()));
 
 const TITLE = 'Creating a capability asymmetry from zero data';
-const DESC = 'OPSE trains a language model to write its own problems and its own hints, then distills the hinted copy of the model back into the model itself.';
+const DESC = 'OPSE trains a model on problems and hints it writes itself. On Qwen3-4B, three rounds raise mean math accuracy from 55.7% to 62.6%.';
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

@@ -23,9 +23,9 @@
   <h2 id="brief-h">In brief</h2>
   <ul>
     <li>A copy of the model is trained with GRPO to write a problem and a strategy hint. The hint goes to the frozen teacher only; the student learns from the teacher's next-token predictions along its own rollouts.</li>
-    <li>The reward needs no labels. During synthesizer training, a hint earns reward only if it keeps the model's most frequent answer and makes more samples reach it. Consensus is a training signal for the writer; the pairs we later distill on are not re-checked against it.</li>
+    <li>The reward needs no labels. During synthesizer training, a hint earns reward only if it keeps the model's most frequent answer and increases its share of completed responses. Consensus is a training signal for the writer; the pairs we later distill on are not re-checked against it.</li>
     <li>One round raises four-benchmark math accuracy by 1.5 to 3.3 points on three model families. Zero-data baselines gain at most 0.7, and OPSD and GRPO on curated data gain at most 0.3.</li>
-    <li>Three rounds take Qwen3-4B from 55.7% to 62.6%.</li>
+    <li>Three rounds take Qwen3-4B from 55.7% to 62.6%. After one round, voting over eight samples already gives 64.7% mean accuracy. The base model reaches 64.4% with sixteen.</li>
   </ul>
 </section>
 
@@ -36,7 +36,7 @@
 
 <h2 id="observation">Writing and solving are not symmetric</h2>
 <p>Our key observation is that writing a problem and solving it are not symmetric: the writer picks the key idea first and builds the problem around it, whereas the solver must recover that idea from the statement alone. When writing an algebra problem, for example, the model can start from a substitution and construct the problem so that the substitution unlocks it. When solving the same problem, the same model sees only the statement and may never find that substitution. This asymmetry is where the privileged information comes from. It lets us construct a capability gap between two copies of the same model: the teacher, which reads the writer's hint, and the student, which does not. As the writer, the model can state the key idea in a hint without revealing the answer, and the hint then guides the teacher at the step where the student would miss it.</p>
-<p>Here is a pair that the synthesizer produced during our Qwen3-4B run.</p>
+<p>We chose this short hint from the Qwen3-4B training set so you can try the problem yourself. The median hint in that set was 641 tokens after text normalization.</p>
 
 <div class="pair">
   <div class="problem">
@@ -56,20 +56,31 @@
   </div>
 </div>
 
-<p>The hint turns a question about intersecting trails into a count of edge pairs in a graph. The key step is that a node of degree \(d\) accounts for \(\binom{d}{2}\) of the 15 sharing pairs. This gives the teacher a way to check an intermediate step even if the student uses different notation or starts by drawing the trails. The hint also stops before the last computation and leaves the bound to the solver. (The answer is 6: six trails at one node give exactly \(\binom{6}{2} = 15\) pairs, and seven would already give 21.)</p>
-<p>A self-written hint can also be wrong, and we have no reference answer to check it against. What we do have is the model's own <em>consensus</em>, the most frequent final answer across its samples, and we use it as a training signal for the model that writes the hints. A hint that carries the insight behind a problem should make the model's samples agree more often on the answer they already favor, so the writer is rewarded when that happens and earns nothing when its hint steers the model toward a different answer. Consensus shapes what the writer learns to produce. It is not a filter on the final training set, and we do not claim that every pair we distill on satisfies it.</p>
+<p>Suppose the student starts by drawing trails through a single point. The second trail makes one pair, the third makes two more, and a point with \(d\) trails accounts for \(\binom{d}{2}\) pairs. Six trails use all 15 pairs. A seventh would create six more. Can we still fit the other 14 trails? We can give each its own two new endpoints. That constructs a triangle-free network with all 20 trails and proves that six is attainable. The hint gives the teacher a way to develop the student's drawing into this argument.</p>
+<p>We can check the trail example by hand. During training, the writer gets no such answer key. Instead we sample solutions with and without its hint and count the votes for each final answer. If the most frequent answer stays the same and attracts a larger share of the completed responses, the hint can earn a reward. The model can agree on a wrong answer. The vote tells us whether a hint reinforces the model's existing answer, and the teacher's next-token predictions supply the signal the student learns from.</p>
 
 <h2 id="method">One round of OPSE</h2>
 <p>Each round starts from a checkpoint \(\theta_0\) and has four stages: train a synthesizer to write problem–hint pairs, sample a bank of pairs from it, select a subset, and distill. The distilled student starts the next round.</p>
 
+<figure class="method-film">
+  <video controls playsinline preload="none" width="3840" height="2160" poster="media/opse-poster.jpg?v=figure2-4k" aria-label="Silent animation of Figure 2 from the OPSE paper, with English captions">
+    <source src="media/opse-method.mp4?v=figure2-4k" type="video/mp4">
+    <a href="media/opse-method.mp4?v=figure2-4k">Download the OPSE method video</a>
+  </video>
+  <figcaption><b>Figure 2 in motion.</b> Follow one round of OPSE through the original diagram, from the writer’s first hint to the next student checkpoint. <a href="media/opse-method.mp4?v=figure2-4k" download>Download 4K video</a></figcaption>
+</figure>
+
+<details class="method-diagram">
+  <summary>View the full method diagram</summary>
 <figure>
-  <a class="plate zoom-link" href="fig/overview.png" aria-label="Enlarge method overview"><img src="fig/overview.png" width="1900" height="1135" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."><span>Enlarge figure ↗</span></a>
+  <a class="plate zoom-link" href="fig/overview.png" aria-label="Enlarge method overview"><img src="fig/overview.png" width="2000" height="1324" alt="Diagram of one OPSE round. Top row: the current model trains a synthesizer with a label-free reward, the synthesizer's samples are filtered to pairs with low early divergence, and the student is distilled with OPSD. Lower left: the synthesizer writes a problem and a hint; the frozen model answers ten times with and without the hint; the reward multiplies a consensus check by the hint-induced divergence. Lower right: pairs are scored on the first L tokens, the lowest-divergence pairs are kept, and the student minimizes per-token KL to the hinted teacher along its own rollout."><span>Enlarge figure ↗</span></a>
   <figcaption><b>The full picture, from the paper.</b> In the toy example at lower left, the hint raises the share of responses that reach the frozen model's most common answer (3/10) from 4 of 10 to 8 of 10. The consensus is kept and strengthened, so the pair earns a reward equal to the divergence the hint induces.</figcaption>
 </figure>
+</details>
 
 <dialog id="overview-dialog" aria-labelledby="overview-title">
   <header><strong id="overview-title">Method overview</strong><form method="dialog"><button autofocus>Close</button></form></header>
-  <div class="zoom-scroll" tabindex="0" aria-label="Full-size diagram, scroll to explore"><img src="fig/overview.png" width="1900" height="1135" alt="Full-size OPSE method overview"></div>
+  <div class="zoom-scroll" tabindex="0" aria-label="Full-size diagram, scroll to explore"><img src="fig/overview.png" width="2000" height="1324" alt="Full-size OPSE method overview"></div>
 </dialog>
 
 <h3>Measuring what a hint changes</h3>
@@ -112,16 +123,16 @@ $$
       </div>
     </div>
   </div>
-  <figcaption><b>Illustration, not measured data.</b> The teacher scores the student's own response, token by token. Here the student repeats 3/5 for the second draw, and the hinted teacher puts most of its probability on 2/4 at that position. The slider shows how the prefix rule used for selection differs from the full-response average used in the reward.</figcaption>
+  <figcaption>The teacher scores the student's own response, token by token. Here the student repeats 3/5 for the second draw, and the hinted teacher puts most of its probability on 2/4 at that position. The slider shows how the prefix rule used for selection differs from the full-response average used in the reward.</figcaption>
 </figure>
 
 <h3>Stage 1: a synthesizer trained with a label-free reward</h3>
-<p>The synthesizer is initialized from the model and trained with <a href="https://arxiv.org/abs/2402.03300">GRPO</a> to write a problem and a hint in one generation. The instruction asks for a hint that would let a tutor correct a student's work (the key idea, a plan of attack, likely pitfalls) and that stops before the final computation. For each well-formed pair, the frozen model answers 10 times from the problem alone and 10 times with the hint. Let \(\hat a_S, \hat a_T\) be the majority answers without and with the hint, and \(s_S, s_T\) the fraction of samples that reach them. The core of the reward is</p>
+<p>The synthesizer is initialized from the model and trained with <a href="https://arxiv.org/abs/2402.03300">GRPO</a> to write a problem and a hint in one generation. The instruction asks for a hint that would let a tutor correct a student's work (the key idea, a plan of attack, likely pitfalls) and that stops before the final computation. For each well-formed pair, the frozen model answers 10 times from the problem alone and 10 times with the hint. Let \(\hat a_S, \hat a_T\) be the majority answers without and with the hint, and \(s_S, s_T\) their shares among completed responses. A majority answer here means the most frequent answer, even when its share is below half. When unhinted answers tie for first place, the hinted majority may match any of them. The core of the reward is</p>
 $$
 R(x,c) \;=\; \underbrace{\mathbf{1}[\hat a_T = \hat a_S]}_{\text{consensus preserved}} \;\cdot\; \underbrace{\mathbf{1}[s_T > s_S]}_{\text{consensus strengthened}} \;\cdot\; \underbrace{D(x,c)}_{\text{signal strength}}
 $$
 <p>where \(D(x,c)\) is the mean hint-induced divergence over full unhinted responses. Each factor rules out a specific failure. Optimizing divergence alone would reward a misleading hint that produces a large shift by steering the model to a different answer, so the first gate requires the hinted majority answer to match the unhinted one. The second gate requires the hint to raise the consensus rate, with at least two unhinted samples agreeing, which excludes problems where the student has no consensus at all. Among the pairs that pass, a larger divergence earns more reward, so trivial problems and hints that leave the predictions unchanged earn almost nothing.</p>
-<p>The full reward adds a rule-based validity check (one problem, one hint, no stated answer), a completion gate that discards problems the model cannot finish within its token budget, and two embedding-based diversity factors that keep GRPO from collapsing onto a few high-reward problems.</p>
+<p>The full reward adds a rule-based validity check (one problem, one hint, no stated answer), a completion gate that allows at most two of the ten responses on either side to hit the length limit, and two embedding-based diversity factors that keep GRPO from collapsing onto a few high-reward problems.</p>
 
 <h3>Stages 2 and 3: fill a bank, then keep the low-divergence pairs</h3>
 <p>After 30 GRPO steps we sample about 48,000 generations from the synthesizer, then de-duplicate and filter them into a bank of about 8,000 problem–hint pairs. For distillation we keep the 20% of pairs (about 1,600) with the <em>lowest</em> mean divergence over the first 512 tokens of student responses.</p>
@@ -129,11 +140,11 @@ $$
 <p>The consensus gates are not re-applied at this point. They enter only the synthesizer's reward, where they shape which pairs it learns to write; checking every pair in the bank would cost another 20 sampled responses per pair. The pairs we distill on are therefore not guaranteed to pass the gates. Neither the bank nor the selection rule uses them.</p>
 
 <h3>Stage 4: on-policy self-distillation</h3>
-<p>The student starts at \(\theta_0\) and trains on the selected problems with standard OPSD for 200 optimizer steps. For each problem it samples 8 responses from the problem alone. The frozen teacher scores the same tokens with the hint in its context, and the student minimizes a clipped forward KL to the teacher at every token. The synthetic problems have no reference answers, so the objective has no reward term. The supervision is dense: a target distribution at every token instead of one pseudo-label per problem, computed on the student's own samples.</p>
+<p>The student starts at \(\theta_0\) and trains on the selected problems with standard OPSD for 200 optimizer steps. For each problem it samples 8 responses from the problem alone. The frozen teacher scores the same tokens with the hint in its context, and the student minimizes a clipped approximation to forward KL from teacher to student at each token. This loss keeps the teacher's top tokens and groups the remaining probability mass together. The synthetic problems have no reference answers, so the objective has no reward term. The supervision is dense: a target distribution at every token instead of one pseudo-label per problem, computed on the student's own samples.</p>
 <p>No stage uses human-written problems, reference answers, or a stronger model. Final answers are only compared with one another, never with a label. The one auxiliary model is a text-embedding model used for de-duplication and diversity, and it never judges correctness.</p>
 
 <h2 id="results">Results</h2>
-<p>We evaluate Qwen3-4B-Instruct-2507, OLMo-3-7B-Instruct, and Ministral-3-8B-Instruct-2512 on four competition-level math benchmarks: AMC23, AIME24, AIME25, and HMMT25. Scores are average@16 accuracy over three evaluation seeds. All of our training problems are synthesized, so there is no held-out validation set; we use AMC23 to select checkpoints and treat the other three benchmarks as tests. We compare against two zero-data methods, R-Zero and <a href="https://arxiv.org/abs/2605.09959">G-Zero</a>, and against OPSD and GRPO trained on the human-curated <a href="https://arxiv.org/abs/2504.11456">DeepMath-103K</a> dataset with reference solutions and answers.</p>
+<p>We evaluate Qwen3-4B-Instruct-2507, OLMo-3-7B-Instruct, and Ministral-3-8B-Instruct-2512 on four competition-level math benchmarks: AMC23, AIME24, AIME25, and HMMT25. To compute average@16, we draw 16 responses per problem, count the fraction that are correct, then average over problems and three evaluation seeds. All of our training problems are synthesized, so there is no held-out validation set; we use AMC23 to select checkpoints and treat the other three benchmarks as tests. We compare against two zero-data methods, R-Zero and <a href="https://arxiv.org/abs/2605.09959">G-Zero</a>, and against OPSD and GRPO trained on the human-curated <a href="https://arxiv.org/abs/2504.11456">DeepMath-103K</a> dataset with reference solutions and answers. The paper’s overlap checks found no duplicate evaluation problems among the selected training problems.</p>
 
 <figure>
   <div class="panel">
@@ -147,8 +158,11 @@ $$
   <figcaption><b>Main results after one round.</b> Mean average@16 accuracy (%) over three seeds; bold marks the best score per model and benchmark. Avg. includes AMC23, which is also used for checkpoint selection.</figcaption>
 </figure>
 
-<p>OPSE improves the four-benchmark average by 3.3, 1.5, and 2.2 points on the three models. G-Zero, the strongest zero-data baseline, gains 0.3 to 0.7. Neither OPSD nor GRPO on curated data improves any starting checkpoint by more than 0.3. The advantage over G-Zero holds on both AIME editions for every model, with a 4.1-point margin on AIME25 for Qwen3-4B.</p>
-<p>The largest gap is on Ministral-3-8B, where OPSD with DeepMath reference solutions drops 4.5 points below the base model. We conjecture that a full DeepSeek-R1 solution lets the teacher's targets depart from the student's own line of reasoning, which matches our finding below that a full solution is a poor teacher context. OPSE does not win every cell: G-Zero is ahead on HMMT25 for OLMo-3-7B (24.7 vs. 24.2), and on Ministral-3-8B both GRPO and the base model are slightly ahead on AMC23.</p>
+<p>One round raises mean accuracy by 3.3 points on Qwen3-4B, 1.5 on OLMo-3-7B, and 2.2 on Ministral-3-8B. All three models improve on each of the three held-out benchmarks. The largest gains over the starting checkpoints are on AIME24 for Ministral (37.8% to 42.6%) and AIME25 for Qwen (47.1% to 51.2%).</p>
+<p>G-Zero gains 0.3 to 0.7 points in the four-benchmark mean and has the best HMMT25 result on OLMo (24.7%, compared with 24.2% for OPSE). The largest gap between OPSE and distillation on curated data is on Ministral. Starting from 38.7%, DeepMath OPSD with full reference solutions falls to 34.2%, while OPSE reaches 40.9%. The teacher-context experiment below tests what happens when we change only what the teacher reads.</p>
+
+<h3>What does it cost to write the training set?</h3>
+<p>For a separate Qwen3-4B comparison, we chose checkpoints with similar amounts of compute spent on solver training. OPSE reaches 57.8% mean accuracy at an estimated 11.9 × 10<sup>18</sup> FLOPs. Producing and filtering its training data accounts for 31% of that total. R-Zero spends about the same on solver training, uses 24% more compute overall, and reaches 54.8%. G-Zero uses 63% of OPSE's total budget and reaches 55.8%. DeepMath OPSD reaches 56.3% using 8% less compute than OPSE, excluding the cost of preparing DeepMath.</p>
 
 <h3>Iterating the loop</h3>
 <p>As the student improves, can the synthesizer still find pairs on which the updated student does better with the hint than without it? We ran three rounds from Qwen3-4B. Each round re-initializes the synthesizer from the current student, which also serves as the frozen model for rewards, selection, and distillation.</p>
@@ -159,11 +173,11 @@ $$
     <p class="fig-sub">Qwen3-4B, average@16 accuracy (%). Pick a round, or press Play to watch the gains accumulate.</p>
     {{roundsTable}}
   </div>
-  <figcaption><b>Three rounds of self-evolution.</b> The average rises from 55.7% to 59.0%, 61.3%, and 62.6%. Rounds two and three together add 3.6 points, and AIME25 moves from 47.1% to 59.0%.</figcaption>
+  <figcaption><b>Three rounds of self-evolution.</b> The average rises from 55.7% to 59.0%, 61.3%, and 62.6%. The gains shrink with each round (+3.3, +2.3, +1.3 points). AIME25 gains another 7.8 points after round one, the most of the four benchmarks. Across the three held-out tests, the mean rises from 45.8% before training to 53.5% after round three.</figcaption>
 </figure>
 
 <h2 id="analysis">Which design choices matter</h2>
-<p>We ran three sets of ablations on Qwen3-4B, summarized on one axis below.</p>
+<p>On Qwen3-4B we varied the reward used to train the writer, the rule used to select its problems, and the information shown to the teacher. The chart puts each run on the same accuracy scale.</p>
 
 <figure>
   <div class="panel">
@@ -174,11 +188,11 @@ $$
   <figcaption><b>Ablations on Qwen3-4B.</b> Reward and selection results are at the checkpoint with the highest AMC23 accuracy. For teacher context, the hint and majority-answer runs are reported at their peak, and the full-solution run at step 200, where it was still declining.</figcaption>
 </figure>
 
-<p><b>Reward.</b> Skipping synthesizer training altogether gives 57.6%, compared with 59.0% for the full method, so optimizing the generator improves its supervision. Removing the divergence term costs 1.3 points, the largest drop among the individual components. Removing either consensus gate costs 0.7 to 0.8.</p>
+<p><b>Reward.</b> Even at its initial weights, the writer produces pairs the student can learn from. Keeping selection and distillation fixed, those pairs take the student from 55.7% to 57.6%. Training the writer adds another 1.4 points, bringing accuracy to 59.0%. Removing the divergence term costs 1.3 points, the largest drop among the individual components. Removing either consensus gate costs 0.7 to 0.8.</p>
 <p><b>Selection.</b> All four rules keep 20% of the bank. Keeping the highest-divergence pairs (57.9%) is 1.7 points worse than keeping the lowest (59.6%), and random selection gives 56.7%. Scoring only the first 512 tokens gives 59.0%, which is 2.3 above random and 0.6 below full-response scoring. We use the prefix rule for its lower cost.</p>
-<p><b>Teacher context.</b> We replaced the hint with the majority answer of 10 student samples, or with a full sampled derivation that reaches that answer. The answer alone peaks at 58.2%. With the full derivation, accuracy falls to 53.5% by step 200, below the base model on every benchmark. Our hypothesis is that a strategy hint is the most learnable of the three because the teacher can apply it to the student's own partial solution. A final answer says where the reasoning should end and gives little guidance on how to get there. A full derivation commits to one route, and if the student takes another, the teacher may favor a step whose prerequisites the student lacks.</p>
+<p><b>Teacher context.</b> We replaced the hint with the majority answer of 10 student samples, or with a full sampled derivation that reaches that answer. The hint and answer-only runs both peak at step 140, at 59.0% and 58.2% respectively. The hint leads at 19 of the 20 checkpoints. With the full derivation, accuracy falls to 53.5% by step 200, below the base model on every benchmark. Our hypothesis is that a strategy hint is the most learnable of the three because the teacher can apply it to the student's own partial solution. A final answer says where the reasoning should end and gives little guidance on how to get there. A full derivation commits to one route, and if the student takes another, the teacher may favor a step whose prerequisites the student lacks.</p>
 
-<h2 id="voting">Is this majority voting?</h2>
+<h2 id="voting">What does the student learn beyond the final answer?</h2>
 <p>Because the reward uses consensus, a fair question is whether OPSE simply trains the model toward its majority answer. It does not. Consensus appears only inside the synthesizer's reward, as a training signal for the hint writer. The student is trained on token-level targets from the hinted teacher along its own rollouts, and it never receives the consensus answer as a label.</p>
 <p>The paper makes the difference precise. Let \(P\) and \(Q\) be the unhinted and hinted distributions over complete responses \(Y\), and suppose an update can only reweight responses by their final answer \(a\), giving \(P_w\). The best such update leaves a residual</p>
 $$
@@ -186,10 +200,22 @@ $$
 $$
 <p>which is positive whenever the hint changes the relative probabilities of two solutions that reach the same answer. A hint that strengthens the existing consensus can therefore still supply supervision that no reweighting of final answers reproduces. The teacher-context ablation agrees with this: giving the teacher the majority answer alone peaks 0.8 points below giving it the hint.</p>
 
+<h2 id="sampling">What changes when the model gets more attempts?</h2>
+<p>Imagine drawing eight solutions to the same problem. One correct solution is enough for <em>pass@8</em>. For <em>maj@8</em>, we tally the final answers and score the winner. We drew 256 responses per problem from each Qwen3-4B checkpoint to estimate both metrics at different sampling budgets.</p>
+<p>At one, two, four, and eight attempts, OPSE leads both the base model and DeepMath OPSD on both metrics on every benchmark. With eight attempts, its four-benchmark mean voting accuracy reaches 64.7%. Both baselines reach 64.4% with sixteen. By 256 attempts, OPSE has found a correct answer on 83.6% of problems on average, compared with 82.7% for the base model.</p>
+
+<figure>
+  <a class="plate zoom-link" href="fig/sampling.png" aria-label="Open the full-size sampling results"><img src="fig/sampling.png" width="1970" height="792" loading="lazy" alt="Pass and voting accuracy against samples per problem on Qwen3-4B. OPSE leads at small budgets. At larger budgets, its voting lead persists on HMMT25 and reverses on AIME25."><span>Open full-size figure ↗</span></a>
+  <figcaption><b>Finding a correct answer and selecting it by vote.</b> The top row measures whether a correct answer appears. The bottom row measures whether it wins the vote. The first column averages the four benchmarks equally. The curves show up to 128 samples per problem.</figcaption>
+</figure>
+
+<p>At 128 attempts, the two metrics tell different stories. On HMMT25, among sets of samples containing a correct answer, the vote selects it about 61% of the time for OPSE and 50% for DeepMath OPSD. On AIME25, OPSE finds a correct answer more often than the base model (84.2% vs. 81.5%), yet wins the vote less often (62.1% vs. 65.9%). More samples can also collect more votes for the same wrong answer.</p>
+<p>This distinction matters for training, too. Our reward depends on being able to extract final answers and check whether they agree. How to evaluate a self-written hint for an open-ended task remains an open question.</p>
+
 <h2 id="cite">Code and citation</h2>
 <p>Code is available at <a href="https://github.com/GasolSun36/OPSE">github.com/GasolSun36/OPSE</a>. The paper has pseudocode, hyperparameters, the full prompts, and the proofs.</p>
 <pre id="bibtex">@article{sun2026opse,
-  title  = {Zero-Data On-policy Self-Evolution of Large Language Models},
+  title  = {Zero-Data On-Policy Self-Evolution of Large Language Models},
   author = {Sun, Jiashuo and Xu, Xueqiang and Zhang, Hao and Huang, Chengsong and
             Zhang, Shaokun and Xie, Yixuan and Wang, Heng and Jiang, Pengcheng and
             Feng, Tao and You, Jiaxuan and Huang, Jiaxin and Wang, Shaowen and Han, Jiawei},
@@ -199,7 +225,7 @@ $$
 <div class="cite-row"><button type="button" id="copy-bib">Copy BibTeX</button></div>
 
 <footer>
-  Based on the preprint “Zero-Data On-policy Self-Evolution of Large Language Models” (November 2026). All numbers are from the paper.<br>
+  Based on the preprint “Zero-Data On-Policy Self-Evolution of Large Language Models” (November 2026). Experimental results are from the paper. The interactive token probabilities are illustrative.<br>
   <a href="../">More posts</a> · <a href="../../">Xueqiang (Patrick) Xu</a>
 </footer>
 </article>
