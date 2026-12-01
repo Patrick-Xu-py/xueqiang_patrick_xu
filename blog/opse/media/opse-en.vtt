@@ -1,22 +1,109 @@
 WEBVTT
 
-00:00:00.230 --> 00:00:02.736
-What can a model learn from a hint it writes itself?
+00:00:00.380 --> 00:00:02.935
+Say you want to teach a language model math.
 
-00:00:04.460 --> 00:00:09.844
-Take this problem. After you draw one red ball, the trick is to update what's left in the bag.
+00:00:02.935 --> 00:00:06.768
+Usually, you'd start with practice problems and worked solutions.
 
-00:00:10.120 --> 00:00:15.708
-We try it both ways. With the hint, the same answer, three tenths, goes from four votes to eight.
+00:00:07.168 --> 00:00:08.497
+Here, we have neither.
 
-00:00:16.660 --> 00:00:21.878
-That stronger vote lets us reward the writer for how much the hint shifts the model's predictions.
+00:00:08.497 --> 00:00:11.438
+And the teacher starts as a copy of the student.
 
-00:00:22.140 --> 00:00:27.020
-From that pool, we keep pairs where the teacher stays closest to the student's early reasoning.
+00:00:11.438 --> 00:00:14.323
+So where does the teacher get something worth teaching?
 
-00:00:28.110 --> 00:00:34.061
-The student solves each problem on its own. The teacher reads the hint and scores each next token.
+00:00:15.390 --> 00:00:17.158
+Look at the problem on the left.
 
-00:00:34.640 --> 00:00:41.226
-Now the student starts the next round. It writes fresh problems and hints, and a frozen copy becomes its teacher.
+00:00:17.158 --> 00:00:21.856
+The model gets to write the question, so it can start with a trick it already knows.
+
+00:00:22.348 --> 00:00:24.909
+There are three red balls and two blue ones.
+
+00:00:24.909 --> 00:00:28.343
+If the first ball you draw is red, what's left in the bag?
+
+00:00:29.143 --> 00:00:30.798
+Two red balls out of four.
+
+00:00:30.798 --> 00:00:32.897
+That's the idea behind the hint.
+
+00:00:32.897 --> 00:00:34.997
+Only the teacher gets to see it.
+
+00:00:35.723 --> 00:00:38.871
+Now, how do we judge that hint without an answer key?
+
+00:00:38.871 --> 00:00:42.315
+We let the same model try the problem ten times each way.
+
+00:00:42.890 --> 00:00:44.817
+Look at the bars for three tenths.
+
+00:00:44.817 --> 00:00:47.481
+Without the hint, that answer gets four votes.
+
+00:00:48.071 --> 00:00:49.623
+With the hint, it gets eight.
+
+00:00:50.743 --> 00:00:54.981
+The most popular answer stayed the same, and more attempts landed on it.
+
+00:00:54.981 --> 00:00:56.805
+That tells us about agreement.
+
+00:00:56.805 --> 00:00:58.689
+The model could still be wrong.
+
+00:00:59.390 --> 00:01:00.961
+Now look just to the right.
+
+00:01:00.961 --> 00:01:06.490
+As the model works through a solution, how much does the hint change what it would write next?
+
+00:01:07.140 --> 00:01:09.398
+That's the last term in this formula.
+
+00:01:09.398 --> 00:01:14.098
+Once the vote checks pass, a bigger change earns the writer a bigger reward.
+
+00:01:15.140 --> 00:01:19.203
+Over here, we're choosing which problems the student will actually train on.
+
+00:01:19.623 --> 00:01:21.459
+Why pick the small changes now?
+
+00:01:22.379 --> 00:01:25.016
+A big shift can come from a misleading hint, too.
+
+00:01:25.016 --> 00:01:29.699
+So we keep pairs where the teacher can follow the student's first few steps.
+
+00:01:30.515 --> 00:01:32.454
+Follow the top row of tokens.
+
+00:01:32.454 --> 00:01:35.964
+That's the student's own solution, one token at a time.
+
+00:01:36.394 --> 00:01:40.871
+The teacher sees exactly what the student has written so far, plus the hint.
+
+00:01:40.871 --> 00:01:44.819
+Its prediction for the next token is what the student learns from.
+
+00:01:45.765 --> 00:01:47.431
+Now follow the arrow back.
+
+00:01:47.431 --> 00:01:51.498
+The student we just trained becomes the starting point for the next round.
+
+00:01:52.057 --> 00:01:55.220
+We tried this with a four-billion-parameter model.
+
+00:01:55.220 --> 00:02:02.629
+After three rounds, its average on four math benchmarks rose from about fifty-six percent to almost sixty-three.
